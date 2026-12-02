@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StickKit Studio</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header>
+  <b class="logo">StickKit<span>Studio</span></b>
+  <label class="btn">Escena .json<input id="fScene" type="file" accept=".json,application/json" hidden></label>
+  <label class="btn">Guion (transcript) .json<input id="fTr" type="file" accept=".json,application/json" hidden></label>
+  <label class="btn">Audio<input id="fAudio" type="file" accept="audio/*,video/*" hidden></label>
+  <button id="bExample" class="btn ghost">Cargar ejemplo</button>
+  <span class="sp"></span>
+  <span id="status" class="muted"></span>
+</header>
+<main>
+  <section id="stage">
+    <div id="phone"><canvas id="cv" width="540" height="960"></canvas><div id="safe" hidden></div><div id="msg"></div></div>
+    <div id="controls">
+      <button id="bPlay" class="btn big">▶</button>
+      <button id="bStop" class="btn">⏮</button>
+      <span id="tm" class="mono">0:00.0 / 0:00.0</span>
+      <label class="chk"><input id="cLoop" type="checkbox"> bucle</label>
+      <label class="chk"><input id="cSubs" type="checkbox" checked> subs</label>
+      <label class="chk"><input id="cSafe" type="checkbox"> zona segura</label>
+      <select id="sRate"><option>0.25</option><option>0.5</option><option selected>1</option><option>1.5</option></select>
+      <select id="sRes"><option value="540">Vista 540p</option><option value="720">720p</option><option value="1080">1080p</option></select>
+      <button id="bExport" class="btn accent">⏺ Exportar vídeo</button>
+    </div>
+    <canvas id="tl" height="96"></canvas>
+    <div id="hover" class="muted"></div>
+  </section>
+  <aside>
+    <nav id="tabs">
+      <button data-p="pScene" class="on">Escena <i id="nIss"></i></button>
+      <button data-p="pKits">Kits</button>
+      <button data-p="pPrompt">Prompt</button>
+      <button data-p="pCustom">Kits nuevos</button>
+    </nav>
+    <div id="pScene" class="panel on">
+      <div class="row"><button id="bApply" class="btn accent">Aplicar (Ctrl+Enter)</button><button id="bFmt" class="btn">Formatear</button><button id="bDl" class="btn">Descargar</button></div>
+      <textarea id="ta" spellcheck="false" placeholder='Pega aquí la escena JSON que te dé la IA…'></textarea>
+      <div id="issues"></div>
+    </div>
+    <div id="pKits" class="panel">
+      <input id="kq" placeholder="buscar kit…  (ej: gráfico, urna, nube)">
+      <div id="klist"></div>
+    </div>
+    <div id="pPrompt" class="panel">
+      <p class="muted">Genera el prompt maestro con el catálogo <b>vivo</b> (incluye tus kits nuevos) y el guion compacto. Pégalo en un chat nuevo.</p>
+      <div class="row chks"><label class="chk"><input type="checkbox" class="cat" value="char" checked>personajes</label><label class="chk"><input type="checkbox" class="cat" value="env" checked>entornos</label><label class="chk"><input type="checkbox" class="cat" value="prop" checked>props</label><label class="chk"><input type="checkbox" class="cat" value="hud" checked>pantalla</label></div>
+      <textarea id="notes" rows="4" placeholder="Extra: estilo, personajes recurrentes (ej. 'Pepe = stickman azul con gafas'), tono, marca…"></textarea>
+      <div class="row"><button id="bGen" class="btn accent">Generar prompt</button><button id="bCopy" class="btn">Copiar</button><span id="tok" class="muted"></span></div>
+      <textarea id="out" rows="18" readonly></textarea>
+    </div>
+    <div id="pCustom" class="panel">
+      <p class="muted">Cuando la IA cree un kit nuevo (bloque <code>js</code>), pégalo aquí. Se guarda en este navegador y aparece en el catálogo.</p>
+      <textarea id="kcode" rows="12" spellcheck="false" placeholder="register('prop','nombre',{…})"></textarea>
+      <div class="row"><button id="bKit" class="btn accent">Añadir kit</button><button id="bKitDl" class="btn">Descargar todos (kits_custom.js)</button></div>
+      <div id="kmsg"></div><div id="kinst"></div>
+    </div>
+  </aside>
+</main>
+<script type="module" src="studio.js"></script>
+</body>
+</html>

@@ -1,0 +1,268 @@
+[
+  {
+    "word": "¿Votarías",
+    "start": 0.0,
+    "end": 0.76
+  },
+  {
+    "word": "a",
+    "start": 0.76,
+    "end": 0.9
+  },
+  {
+    "word": "un",
+    "start": 0.9,
+    "end": 1.08
+  },
+  {
+    "word": "partido",
+    "start": 1.08,
+    "end": 1.46
+  },
+  {
+    "word": "si",
+    "start": 1.46,
+    "end": 1.84
+  },
+  {
+    "word": "durante",
+    "start": 1.84,
+    "end": 2.46
+  },
+  {
+    "word": "cuatro",
+    "start": 2.46,
+    "end": 2.94
+  },
+  {
+    "word": "años",
+    "start": 2.94,
+    "end": 3.44
+  },
+  {
+    "word": "se",
+    "start": 3.44,
+    "end": 3.8
+  },
+  {
+    "word": "convirtiera",
+    "start": 3.8,
+    "end": 4.3
+  },
+  {
+    "word": "en",
+    "start": 4.3,
+    "end": 4.48
+  },
+  {
+    "word": "dios?",
+    "start": 4.48,
+    "end": 4.66
+  },
+  {
+    "word": "Imagínatelo,",
+    "start": 5.2,
+    "end": 5.68,
+    "pause_before": 0.54
+  },
+  {
+    "word": "votas",
+    "start": 5.9,
+    "end": 6.2
+  },
+  {
+    "word": "a",
+    "start": 6.2,
+    "end": 6.28
+  },
+  {
+    "word": "un",
+    "start": 6.28,
+    "end": 6.44
+  },
+  {
+    "word": "partido",
+    "start": 6.44,
+    "end": 6.78
+  },
+  {
+    "word": "y",
+    "start": 6.78,
+    "end": 7.04
+  },
+  {
+    "word": "durante",
+    "start": 7.04,
+    "end": 7.38
+  },
+  {
+    "word": "los",
+    "start": 7.38,
+    "end": 7.6
+  },
+  {
+    "word": "próximos",
+    "start": 7.6,
+    "end": 8.14
+  },
+  {
+    "word": "cuatro",
+    "start": 8.14,
+    "end": 8.4
+  },
+  {
+    "word": "años",
+    "start": 8.4,
+    "end": 8.72
+  },
+  {
+    "word": "se",
+    "start": 8.72,
+    "end": 9.04
+  },
+  {
+    "word": "convierte",
+    "start": 9.04,
+    "end": 9.44
+  },
+  {
+    "word": "en",
+    "start": 9.44,
+    "end": 9.62
+  },
+  {
+    "word": "un",
+    "start": 9.62,
+    "end": 9.82
+  },
+  {
+    "word": "ser",
+    "start": 9.82,
+    "end": 10.04
+  },
+  {
+    "word": "divino",
+    "start": 10.04,
+    "end": 10.48
+  },
+  {
+    "word": "que",
+    "start": 10.48,
+    "end": 10.68
+  },
+  {
+    "word": "manda",
+    "start": 10.68,
+    "end": 10.98
+  },
+  {
+    "word": "sobre",
+    "start": 10.98,
+    "end": 11.3
+  },
+  {
+    "word": "todos",
+    "start": 11.3,
+    "end": 11.62
+  },
+  {
+    "word": "los",
+    "start": 11.62,
+    "end": 11.88
+  },
+  {
+    "word": "mortales.",
+    "start": 11.88,
+    "end": 12.32
+  },
+  {
+    "word": "Ellos",
+    "start": 12.46,
+    "end": 12.8
+  },
+  {
+    "word": "deciden",
+    "start": 12.8,
+    "end": 13.14
+  },
+  {
+    "word": "por",
+    "start": 13.14,
+    "end": 13.38
+  },
+  {
+    "word": "ti.",
+    "start": 13.38,
+    "end": 13.5
+  },
+  {
+    "word": "Ellos",
+    "start": 13.64,
+    "end": 13.9
+  },
+  {
+    "word": "ponen",
+    "start": 13.9,
+    "end": 14.18
+  },
+  {
+    "word": "las",
+    "start": 14.18,
+    "end": 14.4
+  },
+  {
+    "word": "reglas.",
+    "start": 14.4,
+    "end": 14.68
+  },
+  {
+    "word": "Y",
+    "start": 14.68,
+    "end": 14.9
+  },
+  {
+    "word": "si",
+    "start": 14.9,
+    "end": 15.08
+  },
+  {
+    "word": "no",
+    "start": 15.08,
+    "end": 15.22
+  },
+  {
+    "word": "las",
+    "start": 15.22,
+    "end": 15.44
+  },
+  {
+    "word": "cumples,",
+    "start": 15.44,
+    "end": 15.76
+  },
+  {
+    "word": "te",
+    "start": 15.8,
+    "end": 16.02
+  },
+  {
+    "word": "encierran.",
+    "start": 16.02,
+    "end": 16.44
+  },
+  {
+    "word": "Pueden",
+    "start": 16.54,
+    "end": 16.78
+  },
+  {
+    "word": "hacer",
+    "start": 16.78,
+    "end": 16.98
+  },
+  {
+    "word": "lo",
+    "start": 16.98,
+    "end": 17.16
+  },
+  

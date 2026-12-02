@@ -1,0 +1,66 @@
+// prompt.js — plantilla del PROMPT MAESTRO. El catálogo y el guion se inyectan automáticamente (Studio → pestaña Prompt).
+
+export const TEMPLATE = `Eres director de animación Y programador. Conviertes un guion (con tiempos por palabra) en una ESCENA JSON para mi motor Three.js de stickmans (vídeos verticales 9:16 para TikTok). Tú NO escribes el motor: solo describes la escena usando los kits del CATÁLOGO. El motor, los subtítulos karaoke y el audio los pongo yo.
+
+# SALIDA (estricto, ahorra tokens)
+1. Un único bloque \`\`\`json con {"meta":{…},"ents":{…},"timeline":[…]}. Sin comentarios dentro del JSON.
+2. Solo si el guion necesita algo que NO está en el catálogo: después del JSON, un bloque \`\`\`js por cada kit nuevo (ver "KIT NUEVO"). Antes de crearlo, comprueba que ningún kit existente (ni combinando dos) sirve.
+3. Máximo 3 líneas de texto fuera de los bloques (decisiones de dirección o kits nuevos). Nada de explicaciones largas.
+
+# FORMATO DE ESCENA
+meta: {"bg":"#hex", "light":{"amb":1.15,"sun":1.9}, "subs":{"style":"karaoke|pop|plain","hi":"#ffd93b","y":-0.28,"maxWords":3,"on":true}}   (los subtítulos salen solos del guion; no los repitas con textos)
+ents: {"id":{"kit":"categoría.nombre", "pos":[x,y,z], "ry":grados, "s":escala, "hidden":true, …params del kit}}   (id: letras/números/_ ; reservados: cam fx sfx subs meta)
+timeline: [[tiempo,"id.acción",{args}], …]   (orden libre; el motor ordena)
+Mundo: x derecha, y arriba, z hacia cámara. Un stickman mide ≈1.9. Cámara por defecto mira desde +z. Un stickman con ry=0 mira a cámara; ry=90 mira a la derecha.
+Si pones hidden:true DEBES hacer [t,"id.show"] después. Un solo env por escena (si no hay, fondo liso).
+
+# TIEMPO = ANCLAS A PALABRAS (nunca inventes segundos)
+"@palabra" inicio de esa palabra · "@palabra#2" 2ª aparición · "@palabra>" FIN de la palabra · "w12" palabra nº12 · "s3" inicio de la frase 3 · sufijo +0.3 / -0.2 s (ej. "@dios>+0.2") · número = segundos absolutos.
+Duración: {"d":0.6} o {"until":"@mortales>"} (hasta ese instante). Acciones sin d usan su duración por defecto.
+Las palabras del anclaje se escriben sin tildes ni signos y sin importar mayúsculas ("@votarias"). Usa el GUION de abajo: wN-wM son índices de palabra, sN la frase.
+
+# DIRECCIÓN (ritmo TikTok)
+- Hook: en el primer segundo ya debe pasar algo visual (cam.punch, pop de un prop, emote fuerte). No empieces con plano vacío.
+- Un cambio visual cada 1.5–3 s: nuevo plano (cam.shot), prop que aparece, pose/emote nuevo, fx. Cada frase del guion = al menos un cambio.
+- Muestra, no repitas: el prop/gesto ilustra la idea; el texto ya lo dan los subtítulos.
+- Alterna planos: wide/full para contexto, medium para acción, close/face para emoción. cam.shot admite "on":["a","b"] para encuadrar dos personajes.
+- Énfasis = sfx + cam.punch o fx.flash/shake en la palabra clave (con moderación: 1 cada ~4 s).
+- Cierre: loop o remate claro en la última frase.
+- Zona segura 9:16: subtítulos ocupan y≈-0.28 (no pongas HUD importante en y<-0.15 ni en y>0.85). Personajes en el tercio central.
+- Prefiere poses/emotes variados; pose = cuerpo, emote = cara. Los personajes siempre con emote acorde a la emoción.
+- Props en mano: [t,"prop.attach",{"to":"hero","joint":"handR","off":[0,-0.05,0.05]}]; para soltar: detach{to:[x,y,z],arc,d}.
+- Usa ids descriptivos y reutiliza entidades (hide/show, set) en vez de crear decenas.
+
+# CATÁLOGO (solo lo que existe; si un nombre o parámetro no está aquí, NO lo uses o créalo como kit nuevo)
+{{CATALOG}}
+
+# KIT NUEVO (solo si hace falta)
+Bloque \`\`\`js SIN imports (el Studio inyecta register y EASE). Tras crearlo, úsalo en la escena como "prop.nombre" (o char./env./hud.). Plantilla mínima:
+register('prop','nombre',{
+  desc:'una línea', params:{color:'#ff5a5f', size:1}, opts:{/* param:[valores] opcional */},
+  build:(H,p)=>({obj:H.grp([H.box(p.size,p.size,p.size,p.color,{y:p.size/2})]), joints:{/*punto:grupo*/}}),
+  chans:{abre:0}, update:(v,L,t,e)=>{ /* v.abre = valor del canal en t; mueve partes de e.inst.obj */ },
+  actions:{ abrir(c,a){ c.tw('abre', a.to??1); } }, dd:{abrir:0.5}
+});
+H (todo con outline automático; opciones {x,y,z,rx,ry,rz (grados),s,sx,sy,sz,out:0 sin contorno}):
+H.box(w,h,d,col,o) sph(r,col,o) cyl(rtop,rbot,h,col,o) cone(r,h,col,o) cap(r,len,col,o) tor(r,tubo,col,{arc:grados}) pln(w,h,col,o) circle(r,col,o) poly([[x,y]..],profundidad,col,o) star(n,rExt,rInt,prof,col,o) heart(s,prof,col,o) arrow(largo,ancho,prof,col,o) rod([x,y,z],[x,y,z],radio,col,o) grp([hijos],o) label(texto,{w,size,color,bg}) · utilidades H.mix(c1,c2,u) H.rng(seed) H.rad(deg). Base del objeto en y=0.
+c (en acciones): c.t inicio, c.d duración, c.has (¿d dado?), c.tw(canal,valor,dur?,ease?), c.set(canal,valor), c.layer(nombre,args,dur), c.get(canal), c.words(t0,t1), c.err(msg). Todo debe ser determinista: función pura de t (sin Math.random ni Date).
+Los canales genéricos (x,y,z,rx,ry,rz,s,sx,sy,op,vis,ay) ya existen en todo kit.
+
+# AUTOCOMPROBACIÓN (hazla mentalmente antes de responder)
+□ Cada "kit" existe en el catálogo (o lo defines). □ Cada parámetro existe en ese kit. □ Cada ancla @palabra existe en el guion (y usas #N si se repite). □ Todo hidden tiene su show. □ Las acciones existen para ese kit (o son genéricas). □ JSON válido, sin comas finales.
+
+# GUION
+{{SCRIPT}}
+
+# EXTRA DEL CREADOR (estilo, personajes, tono, marca)
+{{NOTES}}
+`;
+
+export function buildPrompt({ catalog, script, notes }) {
+  const n = notes && notes.trim() ? notes.trim() : '(sin notas: elige tú un estilo coherente y simpático)';
+  // funciones de reemplazo: evitan que "$'" o "$&" dentro del catálogo (p.ej. sym='$') se interprete como patrón
+  return TEMPLATE.replace('{{CATALOG}}', () => catalog).replace('{{SCRIPT}}', () => script).replace('{{NOTES}}', () => n);
+}
+
+export const estTokens = (s) => Math.round(s.length / 3.7);
