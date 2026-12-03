@@ -84,7 +84,7 @@ index.html
 | `engine/helpers.js` | 5,7 KB | Primitivas `H.*` (box, sph, cyl, star, heart, label…) con contorno automático | Añadir primitivas para props |
 | `engine/textures.js` | 2,8 KB | `textTex()` (texto → canvas) y `gradTex()` (cielos) | Tipografía de carteles/subtítulos |
 | `engine/words.js` | 4,6 KB | Parsea transcript, frases, anclas `@palabra`, guion compacto | Formato de guion/tiempos |
-| `engine/subs.js` | 4,1 KB | Subtítulos karaoke/pop/plain | Estilo de subtítulos |
+| `engine/subs.js` | 4,1 KB | Subtítulos karaoke/pop/plain (desactivados por defecto) | Estilo de subtítulos |
 | `engine/particles.js` | 4,2 KB | Ráfagas deterministas (confetti, sparks, smoke, rain, snow, hearts, stars) | Nuevos tipos de partículas |
 | `engine/sfx.js` | 3,9 KB | 16 efectos sintetizados (sin archivos) | Nuevos sonidos |
 | `engine/catalog.js` | 3,1 KB | Genera el catálogo compacto para el prompt desde `REG` | Formato del catálogo |
@@ -119,7 +119,7 @@ index.html
 | `dd` | def kit | Duración por defecto de cada acción. |
 | `meta` | escena | Ajustes globales: `look`, `bg`, `post`, `creep`, `light`, `fog`, `subs`. |
 | `creep` | `core.js` | Empuje lento automático de cámara por plano (`0.04` por defecto). |
-| `noink` | userData | Marca una malla para que el pase de tinta **no** la contornee (tarjetas 2D, halos). |
+| `noink` | userData | Marca una malla para que el pase de tinta **no** la contornee (tarjetas 2D, halos) y para que el DOF use su profundidad real (si no, la trata como fondo). |
 | `nodepth` | userData | No entra en el pase de normales/profundidad (sombras planas). |
 | `H` | `helpers.js` | Constructor de geometría con contorno: `H.box`, `H.sph`, `H.cyl`… |
 | `K` | `kit_bean.js` | Metros por píxel de tarjeta (personaje de 735 px = 1,9 m). |
@@ -165,7 +165,7 @@ index.html
 | FX (flash, fade, bars, speed, vignette, burst) | `engine/core.js` | `execFx` (≈L542) | |
 | Partículas | `engine/particles.js` | `Burst` | |
 | Sonidos | `engine/sfx.js` | `SFX_NAMES` (≈L3) + `switch` | |
-| Subtítulos | `engine/subs.js` | `defaults` (≈L4) y `update` | Se controlan con `meta.subs` |
+| Subtítulos | `engine/subs.js` | `defaults` (≈L6) y `update` | Desactivados por defecto (`on:false`); se activan con `meta.subs.on:true` |
 | HUD (título, tarjeta, contador, barra…) | `kits/kit_env.js` | bloque `HUD(...)` (≈L224-262) | Capa ortográfica 1080×1920 |
 | Texto/carteles | `engine/textures.js` | `textTex` (≈L7) | Fuente en ≈L11 |
 | Flujo de la UI / exportación | `studio.js` | `compile`, `play`, `bExport` | |
@@ -317,7 +317,7 @@ Si lo que quieres es un personaje **3D de primitivas** (no tarjeta 2D), no toque
 
 ### 5.6 Gotchas de la tarjeta (muy importante si programas)
 
-1. **`userData.noink = true`** en el plano de la tarjeta. Sin eso, el pase de tinta del mundo dibuja contornos sobre tu personaje.
+1. **`userData.noink = true`** en el plano de la tarjeta. Sin eso, el pase de tinta del mundo dibuja contornos sobre tu personaje y el DOF lo trata como fondo (lo desenfoca). Lo mismo aplica a textos/emojis del mundo: `H.label` ya lo pone por ti.
 2. **La tarjeta tiene que ser billboard.** `kit_bean` usa `root.quaternion` con `def.billboard:true`; si creas otro personaje, copia ese mecanismo.
 3. **Caché de redibujado.** En `apply()` (≈L438) se calcula una `key` con los canales que afectan al dibujo. Si añades un canal visual nuevo (p. ej. `peloAlViento`), **tienes que meterlo en esa key** o el canvas no se redibujará aunque cambie el valor.
 4. **`toneMapped:false` + `cardMats`.** Las tarjetas se tiñen con el look (`lookDef.card`). Si añades un material de personaje propio, regístralo en `eng.cardMats` si quieres que reciba ese tinte.
@@ -556,10 +556,10 @@ Capa ortográfica fija de **1080×1920**, coordenadas normalizadas `x,y ∈ [-1,
 
 ### 10.2 Subtítulos (`engine/subs.js`)
 
-Se generan **solos** desde el transcript. Se controlan con `meta.subs`:
+Están **desactivados por defecto** (`on:false`), tanto en el motor como en el Studio. La mecánica sigue intacta: se generan desde el transcript y se activan con `meta.subs.on:true` o con la casilla **subs** del Studio.
 
 ```json
-"subs": { "style": "karaoke", "hi": "#ffd93b", "y": -0.28, "maxWords": 3, "size": 96, "caps": false }
+"subs": { "on": false, "style": "karaoke", "hi": "#ffd93b", "y": -0.28, "maxWords": 3, "size": 96, "caps": false }
 ```
 
 Estilos: `karaoke` (palabra activa en color), `pop` (aparecen al hablar), `plain` (blanco fijo).
@@ -590,7 +590,7 @@ Estilos: `karaoke` (palabra activa en color), `pop` (aparecen al hablar), `plain
     "creep": 0.04,
     "light": { "amb": 1.15, "sun": 1.9 },
     "fog": [20, 60],
-    "subs": { "style": "karaoke", "hi": "#ffd93b", "y": -0.28, "maxWords": 3 },
+    "subs": { "on": false, "style": "karaoke", "hi": "#ffd93b", "y": -0.28, "maxWords": 3 },
     "duration": 12
   },
   "ents": {
@@ -759,6 +759,7 @@ En el navegador:
 | La tinta rodea al personaje | Falta `userData.noink = true` en la tarjeta |
 | Todo negro o sin tinta | `meta.post:false` o el navegador no soporta el postproceso |
 | El fondo no cambia | `meta.bg` manda; o el `env` llama a `setBg`/`setLook` después |
+| Emojis/textos del mundo (`prop.emoji`, `bubble`, `label`) salen borrosos como el fondo | El pase de profundidad los ignoraba por ser transparentes; el plano necesita `userData.noink = true` (H.label ya lo hace) |
 | Al rebobinar “bailan” cosas | `Math.random()` en un kit (rompe el determinismo) |
 | El kit nuevo no sale en el catálogo | Se instaló pero hay que recargar, o el nombre está duplicado |
 

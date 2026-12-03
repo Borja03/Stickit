@@ -1,7 +1,9 @@
 // subs.js — subtítulos karaoke automáticos desde la transcripción (sprites en la capa HUD, se graban con el vídeo).
 import { textTex } from './textures.js';
 
-const defaults = { on: true, style: 'karaoke', y: -0.28, size: 96, color: '#ffffff', hi: '#ffd93b', stroke: '#000000', maxWords: 3, maxChars: 22, maxW: 940, caps: false };
+// Por defecto NO se muestran subtítulos; la mecánica sigue disponible con meta.subs.on:true
+// (o con la casilla "subs" del Studio).
+const defaults = { on: false, style: 'karaoke', y: -0.28, size: 96, color: '#ffffff', hi: '#ffd93b', stroke: '#000000', maxWords: 3, maxChars: 22, maxW: 940, caps: false };
 
 export class Subs {
   constructor(T, overlay, words, cfg = {}) {

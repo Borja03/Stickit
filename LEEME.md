@@ -26,6 +26,7 @@ Animaciones en Three.js para TikTok (9:16) con estilo **cartoon 2D en mundo 3D**
 - Todo es función pura del tiempo → puedes saltar y rebobinar sin errores.
 - Tiempos con anclas a palabras: `"@dios"`, `"@dios>"` (fin), `"@cuatro#2"`, `"w12"`, `"s3"`, `+0.3`.
 - Ids reservados: `cam fx sfx subs meta`.
+- **Subtítulos desactivados por defecto** en los vídeos. La mecánica sigue intacta: actívalos con `meta.subs.on:true` o con la casilla **subs** del Studio.
 
 ## Estilo cartoon-3D (qué cambió)
 - **Personajes** (`char.bean`, alias `char.stick`): tarjeta 2D 600×1000 que mira a cámara, cabeza-judía (h/w .94), 3.5 cabezas de alto, extremidades de palo, manos = punto de tinta, contorno ciruela `#241726` más grueso por abajo, parpadeos cada 0.5–2.3 s (4 frames), sin rubor. Mismas poses, emotes y acciones (`pose`, `emote`, `talk`, `walk`…) y mismos joints para `attach`. El cuerpo gira con `ry` respecto a la cámara (esqueleto 3D proyectado); la cabeza gira menos para que la cara se lea. La resolución de la tarjeta sube sola en primeros planos.

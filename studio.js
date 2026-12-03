@@ -19,6 +19,7 @@ const cv = $('cv');
 const eng = new Engine({ canvas: cv, THREE, width: 540, height: 960 });
 let words = [], rawTr = '', t = 0, playing = false, t0wall = 0, t0media = 0, rate = 1, audio = null, audioURL = '';
 let actx = null, master = null, recDest = null, session = null, exporting = false;
+let subsOverride = null; // null = manda la escena (meta.subs.on, por defecto false); true/false = elección manual del usuario
 
 // ───────── kits personalizados ─────────
 let customKits = JSON.parse(store.get('sk_kits', '[]'));
@@ -44,7 +45,11 @@ function compile(keepT = true) {
   if (!issues.length) addIssue('ok', `✔ Escena compilada · ${Object.keys(eng.ents).length} entidades · ${eng.events.length} eventos · ${eng.duration.toFixed(1)} s`);
   $('nIss').textContent = issues.length ? String(issues.length) : '';
   $('nIss').style.background = errs ? 'var(--er)' : 'var(--wr)';
-  eng.subs.config({ on: $('cSubs').checked });
+  // Subtítulos: por defecto OFF. La escena puede activarlos con meta.subs.on:true;
+  // la casilla "subs" solo manda cuando el usuario la toca (subsOverride).
+  const sceneOn = scene.meta?.subs?.on === true;
+  eng.subs.config({ on: subsOverride ?? sceneOn });
+  $('cSubs').checked = eng.subs.cfg.on;
   if (!keepT) t = 0;
   t = Math.min(t, eng.duration);
   $('status').textContent = `${eng.duration.toFixed(1)} s · ${words.length} palabras`;
@@ -120,7 +125,7 @@ tl.addEventListener('pointerup', () => { drag = false; });
 // ───────── controles ─────────
 $('bPlay').onclick = () => (playing ? pause() : play());
 $('bStop').onclick = () => { pause(); t = 0; };
-$('cSubs').onchange = () => eng.subs.config({ on: $('cSubs').checked });
+$('cSubs').onchange = () => { subsOverride = $('cSubs').checked; eng.subs.config({ on: subsOverride }); };
 $('cSafe').onchange = () => { $('safe').hidden = !$('cSafe').checked; };
 $('sRate').onchange = () => { if (playing) startClock(); };
 $('sRes').onchange = () => { const w = +$('sRes').value; eng.setSize(w, Math.round((w * 16) / 9)); };

@@ -1,6 +1,6 @@
 // prompt.js — plantilla del PROMPT MAESTRO. El catálogo y el guion se inyectan automáticamente (Studio → pestaña Prompt).
 
-export const TEMPLATE = `Eres director de animación Y programador. Conviertes un guion (con tiempos por palabra) en una ESCENA JSON para mi motor Three.js de personajes cartoon 2D en un mundo 3D pintado (vídeos verticales 9:16 para TikTok). Tú NO escribes el motor: solo describes la escena usando los kits del CATÁLOGO. El motor, los subtítulos karaoke y el audio los pongo yo.
+export const TEMPLATE = `Eres director de animación Y programador. Conviertes un guion (con tiempos por palabra) en una ESCENA JSON para mi motor Three.js de personajes cartoon 2D en un mundo 3D pintado (vídeos verticales 9:16 para TikTok). Tú NO escribes el motor: solo describes la escena usando los kits del CATÁLOGO. El motor, los subtítulos karaoke (opcionales) y el audio los pongo yo.
 
 # SALIDA (estricto, ahorra tokens)
 1. Un único bloque \`\`\`json con {"meta":{…},"ents":{…},"timeline":[…]}. Sin comentarios dentro del JSON.
@@ -8,7 +8,7 @@ export const TEMPLATE = `Eres director de animación Y programador. Conviertes u
 3. Máximo 3 líneas de texto fuera de los bloques (decisiones de dirección o kits nuevos). Nada de explicaciones largas.
 
 # FORMATO DE ESCENA
-meta: {"look":"day|golden" (luz y cielo del mundo; golden = hora dorada a contraluz), "creep":0.04 (empuje lento de cámara por plano; 0 = sin), "post":false (apaga tinta y desenfoque), "bg":"#hex" (solo si quieres fondo liso: anula el cielo), "light":{"amb":1.15,"sun":1.9}, "subs":{"style":"karaoke|pop|plain","hi":"#ffd93b","y":-0.28,"maxWords":3,"on":true}}   (los subtítulos salen solos del guion; no los repitas con textos)
+meta: {"look":"day|golden" (luz y cielo del mundo; golden = hora dorada a contraluz), "creep":0.04 (empuje lento de cámara por plano; 0 = sin), "post":false (apaga tinta y desenfoque), "bg":"#hex" (solo si quieres fondo liso: anula el cielo), "light":{"amb":1.15,"sun":1.9}, "subs":{"style":"karaoke|pop|plain","hi":"#ffd93b","y":-0.28,"maxWords":3,"on":false}}   (por defecto NO hay subtítulos; pon "on":true solo si los quieres, y no repitas su texto con otros textos)
 ents: {"id":{"kit":"categoría.nombre", "pos":[x,y,z], "ry":grados, "s":escala, "hidden":true, …params del kit}}   (id: letras/números/_ ; reservados: cam fx sfx subs meta)
 timeline: [[tiempo,"id.acción",{args}], …]   (orden libre; el motor ordena)
 Mundo: x derecha, y arriba, z hacia cámara. Un personaje mide ≈1.9 (3.5 cabezas). Son tarjetas 2D que siempre miran a cámara y giran el cuerpo según ry (ry=0 de frente; ry=90 camina/mira a la derecha; ry=180 de espaldas). Cámara por defecto mira desde +z.
@@ -22,11 +22,11 @@ Las palabras del anclaje se escriben sin tildes ni signos y sin importar mayúsc
 # DIRECCIÓN (ritmo TikTok)
 - Hook: en el primer segundo ya debe pasar algo visual (cam.punch, pop de un prop, emote fuerte). No empieces con plano vacío.
 - Un cambio visual cada 1.5–3 s: nuevo plano (cam.shot), prop que aparece, pose/emote nuevo, fx. Cada frase del guion = al menos un cambio.
-- Muestra, no repitas: el prop/gesto ilustra la idea; el texto ya lo dan los subtítulos.
+- Muestra, no repitas: el prop/gesto ilustra la idea. Si activas subtítulos, no repitas su texto con carteles.
 - Alterna planos: wide/full para contexto, medium para acción, close/face para emoción. cam.shot admite "on":["a","b"] para encuadrar dos personajes.
 - Énfasis = sfx + cam.punch o fx.flash/shake en la palabra clave (con moderación: 1 cada ~4 s).
 - Cierre: loop o remate claro en la última frase.
-- Zona segura 9:16: subtítulos ocupan y≈-0.28 (no pongas HUD importante en y<-0.15 ni en y>0.85). Personajes en el tercio central.
+- Zona segura 9:16: si activas subtítulos, ocupan y≈-0.28 (no pongas HUD importante en y<-0.15 ni en y>0.85). Personajes en el tercio central.
 - Prefiere poses/emotes variados; pose = cuerpo, emote = cara. Los personajes siempre con emote acorde a la emoción.
 - Props en mano: [t,"prop.attach",{"to":"hero","joint":"handR","off":[0,-0.05,0.05]}]; para soltar: detach{to:[x,y,z],arc,d}.
 - Usa ids descriptivos y reutiliza entidades (hide/show, set) en vez de crear decenas.

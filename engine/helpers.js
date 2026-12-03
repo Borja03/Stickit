@@ -106,6 +106,9 @@ export function makeH(T) {
     const w = o.w || 1;
     const m = new T.Mesh(new T.PlaneGeometry(w, (w * t.h) / t.w), new T.MeshBasicMaterial({ map: t.tex, transparent: true, side: T.DoubleSide, depthWrite: false }));
     m.userData.label = true;
+    // El pase de normales/profundidad debe conocer el plano del texto. Si no, el DOF
+    // lo trata como fondo y lo desenfoca (emojis, bocadillos, carteles del mundo).
+    m.userData.noink = true;
     return put(m, o);
   };
 

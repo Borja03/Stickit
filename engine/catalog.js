@@ -37,7 +37,7 @@ export function buildCatalog({ cats = ['char', 'env', 'prop', 'hud'] } = {}) {
   blocks.push(`## CÁMARA  cam.<acción>\nshot|cut {size:${SIZE_NAMES.join('|')}, on:"id"|["id","id"]|[x,y,z], az:grados, el:grados, dx,dy,dz, dist, fov, roll:4-5 típico, dof:px (auto por plano: primeros planos desenfocan el fondo), d}  (cut = sin transición; tras cada plano la cámara avanza muy despacio sola)\npan {to|by|on}  zoom {by:<1 acerca | to | size}  orbit {deg}  tilt {deg}  roll {deg}  fov {to}  follow {on,lag,axes:"xz",d} / unfollow  shake {amp,d}  punch {amt,d}  kick {amp,roll,d} (sacudida seca en un impacto: cambia de signo cada frame y decae en ~7 f)  dof {px,d}`);
   blocks.push(`## FX  fx.<acción>\nshake{amp,d} punch{amt,d} kick{amp,roll,d} flash{color,d} fade{color,to,d} bars{on:true|false,d} speed{d} vignette{to,d} burst{kind:confetti|sparks|smoke|rain|snow|hearts|stars, at:"id"|[x,y,z], n, d, colors}`);
   blocks.push(`## SONIDO  sfx.<nombre>  {v:0..1}\n${SFX_NAMES.join(' ')}`);
-  blocks.push(`## SUBTÍTULOS  automáticos desde el guion (karaoke). Control: meta.subs{style:karaoke|pop|plain,y,hi,color,size,maxWords,caps,on}; [t,"subs.hide",{d}] / [t,"subs.show"]`);
+  blocks.push(`## SUBTÍTULOS  desactivados por defecto (on:false). La mecánica karaoke sigue: actívalos con meta.subs{on:true,style:karaoke|pop|plain,y,hi,color,size,maxWords,caps}; [t,"subs.hide",{d}] / [t,"subs.show"]`);
   blocks.push(`## EASE  ease: ${Object.keys(EASE).join('|')} (por defecto io)`);
   return blocks.join('\n\n');
 }
