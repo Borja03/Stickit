@@ -37,8 +37,9 @@
     <nav id="tabs">
       <button data-p="pScene" class="on">Escena <i id="nIss"></i></button>
       <button data-p="pKits">Kits</button>
+      <button data-p="p3D">3D</button>
       <button data-p="pPrompt">Prompt</button>
-      <button data-p="pCustom">Kits nuevos</button>
+      <button data-p="pCustom">Nuevos</button>
     </nav>
     <div id="pScene" class="panel on">
       <div class="row"><button id="bApply" class="btn accent">Aplicar (Ctrl+Enter)</button><button id="bFmt" class="btn">Formatear</button><button id="bDl" class="btn">Descargar</button></div>
@@ -48,6 +49,51 @@
     <div id="pKits" class="panel">
       <input id="kq" placeholder="buscar kit…  (ej: gráfico, urna, nube)">
       <div id="klist"></div>
+    </div>
+    <div id="p3D" class="panel">
+      <div class="seg" id="s3D">
+        <button data-v="gal" class="on">Ver modelados</button>
+        <button data-v="gen">Crear kit</button>
+      </div>
+      <div id="vGal" class="sub on">
+        <div class="seg" id="sCat">
+          <button data-c="env" class="on">Entornos</button>
+          <button data-c="prop">Props</button>
+        </div>
+        <input id="gq" type="text" placeholder="buscar entorno o prop…">
+        <canvas id="gprev" width="960" height="640"></canvas>
+        <div class="row">
+          <button id="guse" class="btn">Copiar uso</button>
+          <button id="gspin" class="btn">Girar: no</button>
+          <button id="gfile" class="btn">Ver en Kits</button>
+        </div>
+        <div id="ginfo" class="muted">Elige un kit de la lista.</div>
+        <div id="gmeta" class="kit" hidden></div>
+        <div id="glist" class="gal"></div>
+      </div>
+      <div id="vGen" class="sub">
+        <p class="muted">Describe el entorno o prop que quieres. Se generará un prompt listo para una IA que escriba el kit.</p>
+        <div class="seg" id="sGen">
+          <button data-m="env" class="on">Entorno</button>
+          <button data-m="prop">Prop</button>
+        </div>
+        <label class="fld">Nombre <input id="gnm" type="text" placeholder="playa"></label>
+        <label class="fld">Descripción <textarea id="gdesc" rows="4" placeholder="Una playa al atardecer con mar, arena, palmeras y rocas…"></textarea></label>
+        <label class="fld">Detalles (opcional) <textarea id="gnotes" rows="3" placeholder="Paleta, hora del día, tamaño, objetos, estilo…"></textarea></label>
+        <label class="fld">Destino
+          <select id="gdst">
+            <option value="file">Archivo (kits/kit_env.js / kit_props.js)</option>
+            <option value="studio">Studio → pestaña Nuevos</option>
+          </select>
+        </label>
+        <div class="row">
+          <button id="ggen" class="btn accent">Generar prompt</button>
+          <button id="gcopy" class="btn">Copiar</button>
+          <button id="gdl" class="btn">Descargar .md</button>
+        </div>
+        <div id="gmsg" class="muted"></div>
+        <textarea id="gout" rows="16" readonly placeholder="Aquí aparecerá el prompt…"></textarea>
+      </div>
     </div>
     <div id="pPrompt" class="panel">
       <p class="muted">Genera el prompt maestro con el catálogo <b>vivo</b> (incluye tus kits nuevos) y el guion compacto. Pégalo en un chat nuevo.</p>

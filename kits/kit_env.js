@@ -5,7 +5,7 @@ import { textTex } from '../engine/textures.js';
 
 const ENV = (name, desc, params, build, more = {}) => register('env', name, { desc, params, build, ...more });
 const HUD = (name, desc, params, build, more = {}) => register('hud', name, { desc, params, build, ...more });
-const setBg = (e, c, fog) => { const T = e.eng.T; e.eng.scene.background = new T.Color(c); if (fog) e.eng.scene.fog = new T.Fog(c, fog[0], fog[1]); };
+const setBg = (e, c, fog) => { const T = e.eng.T; if (e.eng.sky) e.eng.sky.visible = false; e.eng.scene.background = new T.Color(c); if (fog) e.eng.scene.fog = new T.Fog(c, fog[0], fog[1]); };
 
 // ───────── entornos ─────────
 const SKY = { day: ['#7cc7ff', '#e6f6ff', '#7fd36b'], sunset: ['#ff8a5c', '#ffd9a0', '#6bbf6b'], night: ['#0b1030', '#26356b', '#2e5a3a'], snow: ['#b9d7ee', '#f2f8ff', '#ffffff'], desert: ['#8fd3ff', '#fff0c8', '#e8c27a'] };
@@ -118,7 +118,7 @@ ENV('town', 'Pueblo western en perspectiva (calle de arena con luces y sombras, 
   const T = H.T, th = TOWN[p.look === 'golden' ? 'sunset' : p.look] || TOWN.day, g = H.grp(), rnd = H.rng(21);
   const lit = p.look === 'night' || p.look === 'sunset' || p.look === 'golden';
   e.eng.setLook(th.look, !!e.eng.meta?.bg);
-  if (!e.eng.meta?.bg) { e.eng.scene.background = H.gradTex([[0, th.sky[0]], [1, th.sky[1]]]); e.eng.scene.fog = new T.Fog(th.sky[1], 16, 95); }
+  if (!e.eng.meta?.bg) { if (e.eng.sky) e.eng.sky.visible = false; e.eng.scene.background = H.gradTex([[0, th.sky[0]], [1, th.sky[1]]]); e.eng.scene.fog = new T.Fog(th.sky[1], 16, 95); }
   // suelo: arena + capa de luz/sombra + piedrecitas
   g.add(H.circle(380, th.sand, { rx: -90, y: -0.04, z: -60, out: 0 }));
   g.add(H.pln(16, 140, '#ffffff', { rx: -90, y: 0, z: -50, mat: { map: sandTex(T, th) } }));
@@ -200,6 +200,124 @@ ENV('telegraph', 'Oficina del telégrafo: tablas verde azuladas, ojos de buey, t
   g.add(H.cyl(0.14, 0.18, 0.1, '#c9a24a', { x: -1.1, y: 1.01, z: -2.1 }), H.cyl(0.08, 0.11, 0.35, '#ffd58a', { x: -1.1, y: 1.23, z: -2.1, basic: true }));
   g.add(H.sph(0.2, '#3f78c4', { x: 1.05, y: 1.14, z: -2.1, sy: 0.85 }), H.rod([1.2, 1.12, -2.1], [1.45, 1.3, -2.1], 0.035, '#3f78c4'), H.box(0.5, 0.01, 0.35, '#f7d4ae', { x: 0.2, y: 0.97, z: -1.95, ry: 12 }));
   return g;
+});
+register('env', 'tienda', {
+  desc: 'Tienda con mostrador, caja registradora y estanterías con productos. theme: day|sunset',
+  params: { theme: 'day', shelves: 3, floor: '#d9c7a3', wall: '#f1e6d0', accent: '#d9534f' },
+  opts: { theme: ['day', 'sunset'] },
+  doc: { note: 'Para escenas de compras, comercio o diálogos tras un mostrador. shelves = estanterías en la pared del fondo (1-4).' },
+  build(H, p, e) {
+    const T = H.T, sunset = p.theme === 'sunset', g = H.grp(), rnd = H.rng(11);
+    e.eng.setLook(sunset ? 'golden' : 'day', !!e.eng.meta?.bg);
+    if (!e.eng.meta?.bg) { // cielo propio: hay que ocultar la cúpula del motor
+      e.eng.sky.visible = false;
+      e.eng.scene.background = H.gradTex(sunset ? [[0, '#3c375c'], [1, '#e7b57d']] : [[0, '#5fc3ff'], [1, '#dff4ff']]);
+      e.eng.scene.fog = new T.Fog(sunset ? '#e7b57d' : '#dff4ff', 30, 140);
+    }
+    // Suelo exterior, suelo interior y paredes (frente abierto hacia la cámara)
+    g.add(H.pln(120, 120, '#8a8f98', { rx: -90, y: -0.01, out: 0 }));
+    g.add(H.pln(14, 10, p.floor, { rx: -90, y: 0.01, z: -1, out: 0 }));
+    g.add(H.box(14.4, 3.2, 0.2, p.wall, { y: 1.6, z: -6.1 }));
+    g.add(H.box(0.2, 3.2, 10, p.wall, { x: -7.1, y: 1.6, z: -1 }));
+    g.add(H.box(0.2, 3.2, 10, p.wall, { x: 7.1, y: 1.6, z: -1 }));
+    g.add(H.box(14.4, 0.25, 0.3, p.accent, { y: 3.1, z: -5.9 }));
+    g.add(H.label('TIENDA', { x: 0, y: 2.75, z: -5.95, w: 3, color: '#ffffff', bg: p.accent }));
+
+    const cols = ['#e63946', '#f4a261', '#2a9d8f', '#457b9d', '#e9c46a', '#9b5de5', '#f1faee'];
+    const pick = () => cols[Math.floor(rnd() * cols.length)];
+    // Estantería de 4 baldas con productos (cajas y botes)
+    const shelf = (x, z, ry, w) => {
+      const s = H.grp([], { x, z, ry });
+      s.add(H.box(0.06, 2.2, 0.5, '#8a5a3c', { x: -w / 2, y: 1.1 }));
+      s.add(H.box(0.06, 2.2, 0.5, '#8a5a3c', { x: w / 2, y: 1.1 }));
+      s.add(H.box(w, 2.2, 0.04, '#6e4a30', { y: 1.1, z: -0.23 }));
+      for (let k = 0; k < 5; k++) {
+        const y = 0.15 + k * 0.5;
+        s.add(H.box(w, 0.05, 0.5, '#a0714c', { y }));
+        if (k === 4) continue;
+        for (let i = 0; i < Math.floor(w / 0.3); i++) {
+          const h = 0.2 + rnd() * 0.12, px = -w / 2 + 0.25 + i * 0.3, py = y + 0.025 + h / 2, c = pick();
+          s.add(i % 3 === 0 ? H.cyl(0.09, 0.09, h, c, { x: px, y: py }) : H.box(0.2, h, 0.2, c, { x: px, y: py }));
+        }
+      }
+      return s;
+    };
+    const n = Math.max(1, Math.min(4, p.shelves | 0));
+    for (let i = 0; i < n; i++) g.add(shelf((i - (n - 1) / 2) * 2.6, -5.7, 0, 2.2));
+    for (const z of [-3.5, -0.5]) { g.add(shelf(-6.7, z, 90, 2.2)); g.add(shelf(6.7, z, -90, 2.2)); }
+
+    // Mostrador con caja registradora
+    const c = H.grp([], { z: 1.5 });
+    c.add(H.box(3.6, 1, 0.8, '#8a5a3c', { y: 0.5 }));
+    c.add(H.box(3.8, 0.08, 1, '#e8d9b8', { y: 1.04 }));
+    c.add(H.box(3.2, 0.6, 0.02, p.accent, { y: 0.5, z: 0.41, out: 0 }));
+    c.add(H.box(0.5, 0.2, 0.4, '#3b3f46', { x: 0.9, y: 1.18 }));
+    c.add(H.box(0.46, 0.06, 0.36, '#c9ccd1', { x: 0.9, y: 1.31, z: 0.02 }));
+    c.add(H.box(0.36, 0.22, 0.04, '#2a2d33', { x: 0.9, y: 1.46, z: -0.1 }));
+    c.add(H.pln(0.3, 0.14, '#7fe3a3', { x: 0.9, y: 1.47, z: -0.07, out: 0 }));
+    c.add(H.box(0.5, 0.2, 0.35, '#c9a36b', { x: -1.2, y: 1.18 })); // cesta
+    for (let i = 0; i < 3; i++) c.add(H.box(0.18, 0.2 + rnd() * 0.1, 0.18, pick(), { x: -0.6 + i * 0.25, y: 1.18, z: 0.05 }));
+    g.add(c);
+    return g;
+  },
+});
+register('env', 'playa', {
+  desc: 'Playa a mediodía con yate fondeado y hamacas bajo palmeras. theme: day|sunset',
+  params: { theme: 'day', hammocks: 3, palms: 4, sea: '#2fa6d8', yacht: '#ffffff', accent: '#e4572e' },
+  opts: { theme: ['day', 'sunset'] },
+  doc: { note: 'Para escenas de vacaciones, lujo o descanso junto al mar. Por defecto es mediodía (theme: day); hammocks = número de hamacas (0-5).' },
+  build(H, p, e) {
+    const T = H.T, sunset = p.theme === 'sunset', g = H.grp(), rnd = H.rng(21);
+    e.eng.setLook(sunset ? 'golden' : 'day', !!e.eng.meta?.bg);
+    if (!e.eng.meta?.bg) { // cielo propio: hay que ocultar la cúpula del motor
+      e.eng.sky.visible = false;
+      e.eng.scene.background = H.gradTex(sunset ? [[0, '#3c375c'], [1, '#f0b27a']] : [[0, '#2f9cf0'], [1, '#cfeeff']]);
+      e.eng.scene.fog = new T.Fog(sunset ? '#f0b27a' : '#cfeeff', 40, 160);
+    }
+    // Arena, mar, espuma y sol alto (mediodía)
+    g.add(H.pln(140, 140, sunset ? '#c9996a' : '#f5deaa', { rx: -90, y: 0, z: -35, out: 0 }));
+    g.add(H.pln(220, 80, p.sea, { rx: -90, y: 0.02, z: -90, out: 0 }));
+    g.add(H.pln(220, 1.2, '#ffffff', { rx: -90, y: 0.03, z: -50.5, out: 0 }));
+    g.add(H.circle(sunset ? 7 : 5, sunset ? '#ffd9a0' : '#fffbe0', { x: sunset ? 25 : 6, y: sunset ? 14 : 60, z: -110, out: 0, basic: true }));
+
+    // Palmeras al fondo de la arena
+    const n = Math.max(0, Math.min(8, p.palms | 0));
+    for (let i = 0; i < n; i++) {
+      const x = (i - (n - 1) / 2) * 5.2 + (rnd() - 0.5) * 1.5, z = -12 - rnd() * 4, h = 3.4 + rnd() * 0.8;
+      g.add(H.cyl(0.15, 0.24, h, '#8a5a3c', { x, z, y: h / 2 }));
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * 6.283;
+        g.add(H.sph(0.8, '#3fa34d', { x: x + Math.cos(a) * 1.1, y: h + 0.1, z: z + Math.sin(a) * 1.1, sx: 1.6, sy: 0.22, sz: 0.7, ry: -a * 57.3, out: 0.6 }));
+      }
+    }
+
+    // Hamaca de tela entre dos postes (centrada en x, apoyada en y=0)
+    const hammock = (x, z, col) => {
+      const h = H.grp([], { x, z });
+      for (const s of [-1, 1]) h.add(H.cyl(0.05, 0.07, 1.7, '#7a4f2f', { x: s * 1.2, y: 0.85, rz: s * -6 }));
+      h.add(H.box(2.1, 0.08, 0.7, col, { y: 0.95 }));
+      h.add(H.box(0.5, 0.12, 0.6, '#ffffff', { x: -0.7, y: 1.05 })); // almohada
+      h.add(H.rod([-1.2, 1.55, 0], [-0.9, 1.0, 0], 0.012, '#d8cbb0', { out: 0 }));
+      h.add(H.rod([1.2, 1.55, 0], [0.9, 1.0, 0], 0.012, '#d8cbb0', { out: 0 }));
+      return h;
+    };
+    const m = Math.max(0, Math.min(5, p.hammocks | 0)), hc = [p.accent, '#2a9d8f', '#f4a261', '#457b9d', '#e9c46a'];
+    for (let i = 0; i < m; i++) g.add(hammock(-9 + i * 3.4 - (m - 1) * 0.4, -7 - (i % 2) * 0.8, hc[i]));
+
+    // Yate fondeado en el mar (proa hacia +x)
+    const y = H.grp([], { x: 12, z: -32, ry: -15 });
+    y.add(H.box(10, 1.2, 3.2, p.yacht, { y: 0.5 }));
+    y.add(H.box(10.2, 0.25, 3.3, p.accent, { y: 1.15 }));
+    y.add(H.cone(1.6, 2.6, p.yacht, { x: 5.8, y: 0.5, rz: -90, sz: 1.0 }));
+    y.add(H.box(6, 0.9, 2.8, '#f4f4f4', { x: -0.8, y: 1.7 }));
+    y.add(H.box(3.4, 0.8, 2.4, '#f4f4f4', { x: -1.2, y: 2.55 }));
+    y.add(H.box(3.5, 0.3, 2.5, '#2b3a4a', { x: -1.15, y: 2.6, out: 0 }));
+    y.add(H.box(0.9, 0.5, 2.6, '#2b3a4a', { x: 1.7, y: 1.8, out: 0 }));
+    y.add(H.cyl(0.05, 0.05, 2.2, '#cfd3d8', { x: -1.8, y: 4.3 }));
+    y.add(H.pln(1.1, 0.6, p.accent, { x: -1.3, y: 4.9, z: 0, out: 0 }));
+    g.add(y);
+    return g;
+  },
 });
 ENV('stage', 'Escenario oscuro con foco y suelo brillante', { color: '#7b5cff', bg: '#0e0b1f' }, (H, p, e) => {
   setBg(e, p.bg, [14, 40]);

@@ -11,9 +11,10 @@ Animaciones en Three.js para TikTok (9:16) con estilo **cartoon 2D en mundo 3D**
 1. Carga tu `transcript.json` (botón *Guion*). También sirve arrastrar archivos a la ventana. Opcional: carga el **audio** de la locución.
 2. Pestaña **Prompt** → *Generar prompt* → *Copiar*. Pégalo en un chat nuevo (ya lleva catálogo + guion compacto).
 3. La IA responde con un bloque ```json (escena) y, solo si hace falta, bloques ```js (kits nuevos).
-4. Kits nuevos → pestaña **Kits nuevos** → pegar → *Añadir kit*. Escena → pestaña **Escena** → pegar → *Aplicar* (Ctrl+Enter).
-5. Los errores salen en rojo con sugerencias (`¿quisiste decir…?`): copia el mensaje a la IA para que lo corrija.
-6. **Exportar vídeo**: graba en tiempo real a 1080×1920 con audio (MP4 si tu Chrome lo permite, si no WebM).
+4. Pestaña **3D**: **Ver modelados** muestra entornos/props en 3D y **Crear kit** genera el prompt para pedir uno nuevo (entorno o prop) a la IA.
+5. Pestaña **Nuevos** → pegar el bloque `js` → *Añadir kit*. Pestaña **Escena** → pegar el `json` → *Aplicar* (Ctrl+Enter).
+6. Los errores salen en rojo con sugerencias (`¿quisiste decir…?`): copia el mensaje a la IA para que lo corrija.
+7. **Exportar vídeo**: graba en tiempo real a 1080×1920 con audio (MP4 si tu Chrome lo permite, si no WebM).
 
 ## Estructura
 - `engine/` motor (core, cámara, `post.js` tinta+DOF+grade, `lights.js` looks día/dorado, subtítulos, partículas, sfx, catálogo, prompt)

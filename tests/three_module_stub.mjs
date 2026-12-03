@@ -27,6 +27,7 @@ export const Points = S.Points;
 export const PointsMaterial = S.PointsMaterial;
 export const Quaternion = S.Quaternion;
 export const RedFormat = S.RedFormat;
+export const RepeatWrapping = S.RepeatWrapping;
 export const SRGBColorSpace = S.SRGBColorSpace;
 export const Scene = S.Scene;
 export const Shape = S.Shape;

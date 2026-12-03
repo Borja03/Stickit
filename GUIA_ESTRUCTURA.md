@@ -32,6 +32,8 @@ Tres ideas que explican todo el código:
 | **Recolorear/vestir** a un personaje | Escena JSON → `ents.<id>` → `color`, `skin`, `shirt`, `pants`, `hat`, `hair`, `glasses`, `outfit`… (tabla completa en 5.1). Sin tocar código. |
 | **Añadir un sombrero/pelo/pose/emote** | `kits/kit_bean.js` → array (`HATS`/`HAIRS`/`POSES`/`EMOTES`) + su `drawHat`/`drawHair`/acción. Recarga con Ctrl+F5. |
 | **Cambiar el personaje entero** | Copia `kits/kit_bean.js` → `kits/kit_mipj.js`, `register('char','mipj',DEF)` y añade el import en `studio.js` + tests/tools (receta en 5.5). |
+| **Ver los entornos/props ya modelados** | Pestaña **3D → Ver modelados**: visor 3D, ficha del kit y botón **Copiar uso**. |
+| **Escribir el prompt de un kit nuevo** | Pestaña **3D → Crear kit**: describe el entorno/prop, elige destino y copia el prompt para la IA. |
 
 Para fondos: `kits/kit_env.js` (paletas `SKY`/`TOWN`, `facadeTex`, `sandTex`, `groundTex`).
 Para objetos: `kits/kit_props.js` (`P(...)`) + primitivas `H.*` de `engine/helpers.js`.
@@ -75,8 +77,8 @@ index.html
 | Archivo | Tamaño | Qué es | ¿Cuándo tocarlo? |
 |---|---:|---|---|
 | `index.html` | 4 KB | UI: header, canvas, pestañas, timeline | Añadir controles o pestañas |
-| `studio.js` | 17 KB | Pegamento de la UI: cargar escena/guion/audio, compilar, prompt, kits nuevos, exportar vídeo | Cambiar flujo de trabajo o exportación |
-| `studio.css` | 3,5 KB | Estilos de la UI | Aspecto del Studio |
+| `studio.js` | 35 KB | Pegamento de la UI: cargar escena/guion/audio, compilar, galería 3D, generador de prompts de kits, prompt maestro, kits nuevos, exportar vídeo | Cambiar flujo de trabajo o exportación |
+| `studio.css` | 5,3 KB | Estilos de la UI (incluye galería y formularios de la pestaña 3D) | Aspecto del Studio |
 | `start.py` / `iniciar.bat` | — | Servidor local en `localhost:8765` (los módulos ES no abren con doble clic) | Puerto / arranque |
 | `engine/core.js` | 35 KB | **Corazón**: registro de kits, Entity, canales, acciones genéricas, cámara, fx, bucle | Solo para cambios de motor (cámara, canales, acciones globales) |
 | `engine/post.js` | 8 KB | Postproceso: **tinta**, **DOF**, tone map + saturación | Estilo de contorno y desenfoque |
@@ -390,7 +392,7 @@ env.*    ──► puede llamar setLook() y/o setBg() (manda sobre meta.look)
 
 ```js
 ENV('playa', 'Playa con mar y sol', { sand: '#f2d7a0', sea: '#2f8fd0' }, (H, p, e) => {
-  e.eng.scene.background = new H.T.Color('#8fd3ff');      // o setBg(e, '#8fd3ff', [20, 70])
+  setBg(e, '#8fd3ff', [20, 70]);   // color plano + niebla; ya oculta la cúpula del cielo
   const g = H.grp();
   g.add(H.circle(380, p.sand, { rx: -90, y: -0.01, z: -40 }));
   g.add(H.pln(200, 80, p.sea, { rx: -90, y: -0.02, z: -60 }));
@@ -399,11 +401,14 @@ ENV('playa', 'Playa con mar y sol', { sand: '#f2d7a0', sea: '#2f8fd0' }, (H, p, 
 }, { opts: {} });
 ```
 
-Se registra solo. Aparecerá en el catálogo y en el prompt. No olvides importar el archivo (ya está `kit_env.js`).
+Se registra solo. Aparecerá en el catálogo, en el prompt y en la galería **3D → Ver modelados**. No olvides importar el archivo (ya está `kit_env.js`).
+
+Si quieres un degradado propio en vez de color plano, asigna `e.eng.scene.background = H.gradTex(...)` y oculta la cúpula con `e.eng.sky.visible = false` (si no, la cúpula tapa el degradado).
 
 ### 6.5 Gotchas de entornos
 
 - `setLook()` se llama **durante `build()`**, no en cada frame. Si tu entorno depende del tiempo o de la cámara, hazlo en un `update` (como `env.field`/`town` no lo necesitan).
+- `setBg()` ahora **oculta la cúpula del cielo** para que el color/niebla se vea de verdad. Si pintas `scene.background` a mano, oculta `e.eng.sky` tú mismo.
 - `env.town` usa `meta.bg` para decidir si respeta un fondo liso. Si pones `meta.bg`, el pueblo pierde cielo y niebla propias.
 - El `blur` de `env.town` **pre-desenfoca** las fachadas del fondo (no es el DOF de cámara). Súbelo para fondos más pictóricos.
 - Los halos, la hierba y las tarjetas llevan `noink` para que la tinta no los contornee. Si añades planos decorativos, probablemente también quieras `noink`.
@@ -633,7 +638,7 @@ Estilos: `karaoke` (palabra activa en color), `pop` (aparecen al hablar), `plain
 Hay dos caminos y conviene no mezclarlos:
 
 ### A) Kits nuevos desde el Studio (`studio.js`)
-- Pestaña **Kits nuevos** → pegas un bloque JS con `register(...)`.
+- Pestaña **Nuevos** → pegas un bloque JS con `register(...)`.
 - Se ejecuta con `new Function('register','EASE', code)`, **sin imports**.
 - Se guarda en `localStorage` (`sk_kits`) y se reinstala al cargar.
 - Sirve para props/entornos pequeños generados por la IA.
@@ -644,6 +649,24 @@ Hay dos caminos y conviene no mezclarlos:
 - Control total, versionable en git, testeable.
 - Requiere añadir el `import` en `studio.js`, `tests/run.mjs`, `tools/make_prompt.mjs` y `tools/preview_cards.mjs`.
 - Es lo recomendable para personajes y fondos "de verdad".
+
+### 12.1 Pestaña 3D: galería y generador de prompts
+
+**Ver modelados** (`#p3D → #vGal`):
+- Lista viva de `REG.env` y `REG.prop` (incluye kits personalizados).
+- Visor 3D propio (`#gprev`, un segundo `Engine` a 960×640) que construye el kit real, no una miniatura. Usa el mismo postproceso que el vídeo para que colores y tinta coincidan.
+- **Girar** (apagado por defecto) orbita la cámara en entornos y rota el prop; sirve para comprobar volumen y encuadre. Solo repinta cuando giras o cambias de kit, así no gasta GPU de fondo.
+- **Copiar uso** copia una entrada lista para pegar dentro de `ents`; **Ver en Kits** salta al catálogo filtrado.
+- Los props se encuadran solos con `Box3` (tamaño real); los entornos usan un plano general fijo a escala humana (cámara a ~11 m, mira a y≈1,45).
+
+**Crear kit** (`#p3D → #vGen`):
+1. Elige **Entorno** o **Prop**.
+2. Escribe nombre, descripción y detalles (paleta, hora, objetos, escala…).
+3. Elige **Destino**: archivo (`kits/kit_env.js` / `kits/kit_props.js`) o Studio (**Nuevos**).
+4. **Generar prompt** → aparece un prompt completo con: reglas del motor, firma `register(...)`, lista de helpers `H.*`, reglas de cielo/suelo/luz, un ejemplo de referencia y el formato de salida.
+5. **Copiar** o **Descargar .md** y pásalo a la IA. El prompt pide un único bloque `register(...)`, sin imports.
+
+El prompt se guarda en `localStorage` (`sk_kitgen`) para no perder la descripción. Al añadir el kit, la galería y el catálogo se refrescan solos. Recuerda que el prompt maestro de la pestaña **Prompt** solo cambia al pulsar **Generar prompt**.
 
 **Qué ve la IA del kit:** `register` guarda `desc`, `params`, `opts`, `actions`, `chans`, `doc`. `engine/catalog.js` lo convierte en texto compacto y `engine/prompt.js` lo inyecta. Por eso, si añades una pose o un parámetro y quieres que la IA lo use, **documenta en `doc.lists` / `doc.note`**.
 
@@ -706,7 +729,7 @@ Hay dos caminos y conviene no mezclarlos:
 | Comando | Qué hace |
 |---|---|
 | `node tests/run.mjs` | Smoke test por defecto (`examples/scene_dios.json`): issues + barrido 30 fps buscando NaN |
-| `node tests/run.mjs examples/scene_bean.json examples/transcript.json` | Prueba `char.bean`; hoy el stub no soporta `env.town` (`CanvasTexture.repeat`), así que ese ejemplo da 1 error de construcción (no es un fallo del motor) |
+| `node tests/run.mjs examples/scene_bean.json examples/transcript.json` | Prueba `char.bean` + `env.town`; el stub ya soporta texturas con `repeat`/`offset`, así que este ejemplo también da 0 issues |
 | `node tests/poses.mjs` / `motion.mjs` / `solve.mjs` | Pruebas específicas de poses/movimiento/anclas |
 | `node tools/make_prompt.mjs examples/transcript.json notas.txt` | Genera el prompt sin abrir el navegador |
 | `node tools/preview_cards.mjs cards.png` | Hoja de personajes (requiere `npm i canvas`) |
@@ -715,6 +738,8 @@ En el navegador:
 - Consola (F12) → errores de módulos/kits.
 - Pestaña **Escena** → panel de `issues` (errores rojos, warnings amarillos, sugerencias "¿quisiste decir…?").
 - Pestaña **Kits** → lista viva de `REG`; si tu kit no aparece, no se importó o falló el `register`.
+- Pestaña **3D → Ver modelados** → comprueba que el kit se construye y se ve; si el visor queda vacío, mira la ficha (`#ginfo`) y la consola.
+- Pestaña **3D → Crear kit** → genera un prompt y revísalo antes de copiarlo.
 - Pestaña **Prompt** → comprueba que tu kit/pose nueva sale en el catálogo.
 
 ---
@@ -762,6 +787,7 @@ En el navegador:
 | Emojis/textos del mundo (`prop.emoji`, `bubble`, `label`) salen borrosos como el fondo | El pase de profundidad los ignoraba por ser transparentes; el plano necesita `userData.noink = true` (H.label ya lo hace) |
 | Al rebobinar “bailan” cosas | `Math.random()` en un kit (rompe el determinismo) |
 | El kit nuevo no sale en el catálogo | Se instaló pero hay que recargar, o el nombre está duplicado |
+| El visor 3D sale vacío o con error | El `build()` del kit lanza una excepción; mira `#ginfo` y la consola. También puede faltar el contexto WebGL (cierra pestañas) |
 
 ---
 

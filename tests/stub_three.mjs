@@ -32,11 +32,12 @@ class O3 { constructor() { this.position = new V3(); this.rotation = new Eu(); t
   lookAt() {} }
 Object.defineProperty(O3.prototype, '_q', { get() { return null; } });
 const generic = (name) => class { constructor(...a) { this.args = a; this.name = name; this.userData = {}; this.attributes = {}; } dispose() {} translate() { return this; } setAttribute(k, v) { this.attributes[k] = v; } moveTo() {} lineTo() {} };
+const Tex = class extends generic('Texture') { constructor(...a) { super(...a); this.repeat = new V3(1, 1, 1); this.offset = new V3(0, 0, 0); this.wrapS = this.wrapT = 0; this.anisotropy = 1; this.needsUpdate = false; } };
 class Mesh extends O3 { constructor(g, m) { super(); this.geometry = g; this.material = m; } }
 class Cam extends O3 { constructor(...a) { super(); this.fov = a[0] || 40; this.aspect = 1; this.left = 0; this.right = 0; this.top = 0; this.bottom = 0; } updateProjectionMatrix() {} lookAt() {} }
 const base = { WebGLRenderer: class { constructor() { this.autoClear = true; } setPixelRatio() {} setSize() {} clear() {} clearDepth() {} render() {} }, Vector3: V3, Quaternion: Q, Euler: Eu, Color: Col, Object3D: O3, Group: class extends O3 {}, Scene: class extends O3 {}, Mesh, Points: class extends Mesh {}, PerspectiveCamera: Cam, OrthographicCamera: Cam,
-  SRGBColorSpace: 's', NearestFilter: 1, RedFormat: 2, BackSide: 1, DoubleSide: 2, Fog: generic('Fog'), HemisphereLight: class extends O3 {}, DirectionalLight: class extends O3 {},
-  CanvasTexture: generic('CanvasTexture'), DataTexture: generic('DataTexture') };
+  SRGBColorSpace: 's', NearestFilter: 1, RedFormat: 2, BackSide: 1, DoubleSide: 2, RepeatWrapping: 1000, Fog: generic('Fog'), HemisphereLight: class extends O3 {}, DirectionalLight: class extends O3 {},
+  Texture: Tex, CanvasTexture: Tex, DataTexture: Tex };
 const mats = ['MeshToonMaterial', 'MeshBasicMaterial', 'PointsMaterial'];
 export const THREE = new Proxy(base, { get(t, k) { if (k in t) return t[k]; if (typeof k !== 'string') return undefined; if (mats.includes(k)) return (t[k] = class { constructor(o = {}) { Object.assign(this, { opacity: 1, transparent: false, userData: {}, color: new Col(o.color) }, o); } dispose() {} }); return (t[k] = generic(k)); } });
 
