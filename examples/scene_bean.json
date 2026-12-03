@@ -1,0 +1,40 @@
+{
+  "meta": {"look": "day", "subs": {"style": "karaoke", "hi": "#ffffff", "y": -0.28, "maxWords": 2}},
+  "ents": {
+  "mundo": {
+    "kit": "env.town",
+    "look": "day"
+  },
+  "eddie": {
+    "kit": "char.bean",
+    "preset": "eddie",
+    "pos": [
+      -1.2,
+      0,
+      1
+    ],
+    "ry": 25
+  },
+  "sheriff": {
+    "kit": "char.bean",
+    "preset": "sheriff",
+    "pos": [
+      1.4,
+      0,
+      0.4
+    ],
+    "ry": -25
+  }
+},
+  "timeline": [
+    [0, "cam.shot", {"size": "wide", "on": ["eddie", "sheriff"], "roll": 4}],
+    [0, "eddie.emote", {"name": "panic"}],
+    [0, "sheriff.pose", {"name": "proud"}],
+    [0, "sheriff.emote", {"name": "malice"}],
+    [1.5, "cam.shot", {"size": "close", "on": "eddie", "d": 0.7, "roll": -4}],
+    [2.4, "cam.kick", {}],
+    [2.4, "eddie.emote", {"name": "scared"}],
+    [3.5, "cam.shot", {"size": "medium", "on": "sheriff", "d": 0.8, "roll": 4}],
+    [3.5, "sheriff.walk", {"to": [2.4, 0, 0.4]}]
+  ]
+}

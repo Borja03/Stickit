@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { THREE, worldPos } from './stub_three.mjs';
 import { Engine } from '../engine/core.js';
-import '../kits/kit_stick.js'; import '../kits/kit_props.js'; import '../kits/kit_env.js';
+import '../kits/kit_bean.js'; import '../kits/kit_props.js'; import '../kits/kit_env.js';
 const eng = new Engine({ canvas: null, THREE });
 const scene = JSON.parse(fs.readFileSync(process.argv[2] || 'examples/scene_dios.json', 'utf8'));
 const tr = fs.readFileSync(process.argv[3] || 'examples/transcript.json', 'utf8');

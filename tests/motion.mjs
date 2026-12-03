@@ -1,6 +1,6 @@
 import { THREE, worldPos } from './stub_three.mjs';
 import { Engine } from '../engine/core.js';
-import '../kits/kit_stick.js'; import '../kits/kit_props.js'; import '../kits/kit_env.js';
+import '../kits/kit_bean.js'; import '../kits/kit_props.js'; import '../kits/kit_env.js';
 const eng = new Engine({ canvas: null, THREE });
 const iss = eng.load({ ents: { h: { kit: 'char.stick', pos: [-2, 0, 0] }, b: { kit: 'prop.book', hidden: true }, bx: { kit: 'prop.ballot_box', pos: [2, 0, 0] } },
   timeline: [[0, 'h.walk', { to: [2, 0, 0], run: true }], [1, 'b.attach', { to: 'h', joint: 'handR' }], [1, 'b.show'], [2, 'b.detach', { to: [2, 0.8, 0], arc: 0.5, d: 0.5 }], [3, 'h.jump'], [4, 'h.dance', { style: 'disco', d: 1 }], [5, 'h.talk', { d: 1 }]] }, '[{"word":"hola","start":5,"end":5.4},{"word":"mundo","start":5.4,"end":5.9}]');

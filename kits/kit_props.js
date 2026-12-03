@@ -125,6 +125,10 @@ P('chart_line', 'Línea de tendencia que se dibuja (grow 0→1). values:[..]', {
     g.userData.segs = segs; g.userData.dot = dot; g.userData.pts = Array.from({ length: n }, (_, i) => pt(i)); return { obj: g };
   }, { chans: { grow: 1 }, update: (v, L, t, e) => { const g = e.inst.obj, pts = g.userData.pts, n = pts.length - 1, f = Math.max(0, Math.min(1, v.grow)) * n; g.userData.segs.forEach((s, i) => { s.visible = f > i; }); const i = Math.min(n - 1, Math.floor(f)), u = f - i, a = pts[i], b = pts[i + 1]; g.userData.dot.position.set(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, 0); }, actions: { grow(c, a) { c.tw('grow', a.to ?? 1); } } });
 
+// ── western (el arma lleva volumen y reflejo azulado: más "real" que el personaje) ──
+P('revolver', 'Revólver cartoon metálico (attach joint:"handR")', { color: '#6f7f9c' }, (H, p) => ({ obj: H.grp([H.cyl(0.035, 0.035, 0.34, p.color, { x: 0.24, y: 0.1, rz: 90 }), H.box(0.32, 0.015, 0.02, '#cfe0ff', { x: 0.24, y: 0.125, z: 0.035, out: 0 }), H.cyl(0.07, 0.07, 0.13, p.color, { x: 0.05, y: 0.08, rz: 90 }), H.box(0.08, 0.2, 0.07, '#6b3d25', { x: -0.05, y: -0.05, rz: -20 }), H.tor(0.04, 0.012, p.color, { x: 0.04, y: 0, arc: 180, rz: 180 })]) }));
+P('wanted', 'Cartel de recompensa (texts + swap)', { text: 'WANTED $500', texts: null, color: '#3a2016', bg: '#e8d6ae', w: 1.2 }, (H, p) => { const t = TXT(H, p, { bg: p.bg, border: '#3a2016', w: p.w }); const g = H.grp([t]); g.userData.sw = { items: t.userData.items }; return { obj: g }; }, { update: swapUpdate, ...SWAP });
+
 // ── multitud ──
 P('crowd', 'Multitud de mini-stickmans que botan (n, color, spread)', { n: 24, colors: ['#4da3ff', '#ff5a5f', '#ffd23f', '#3fa34d', '#c07bff'], spread: [6, 3], mood: 'cheer' },
   (H, p) => {

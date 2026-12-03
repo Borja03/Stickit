@@ -1,5 +1,7 @@
 // core.js — motor determinista: escena JSON + transcripción → timeline de canales → render(t) puro.
 // Todo estado es función del tiempo t (se puede saltar/rebobinar/exportar sin errores acumulados).
+import { Post } from './post.js';
+import { LOOKS, applyLook, updateSun, makeSky } from './lights.js';
 import { parseTranscript, makeResolver } from './words.js';
 import { Subs } from './subs.js';
 import { makeH } from './helpers.js';
@@ -255,7 +257,9 @@ export const GEN_DOC = 'show{how:pop|fade|drop|slide|none,d} hide{how,d} move{to
 // ───────────────────────── cámara ─────────────────────────
 const SIZES = { ecu: [0.55, 1.95], face: [1.1, 1.95], close: [1.9, 1.75], medium: [2.8, 1.55], full: [3.9, 1.1], wide: [6.5, 1.5], vwide: [11, 2.2] };
 export const SIZE_NAMES = Object.keys(SIZES);
-const CAM0 = { lx: 0, ly: 1.2, lz: 0, dist: 9, az: 0, el: 3, fov: 40, roll: 0 };
+const CAM0 = { lx: 0, ly: 1.2, lz: 0, dist: 9, az: 0, el: 3, fov: 40, roll: 0, crp: 1, dof: 0 };
+// DOF por defecto según tamaño de plano (px de círculo de confusión a 1080): primeros planos desenfocan el fondo, planos generales quedan nítidos
+const DOF_BY_SIZE = { ecu: 15, face: 14, close: 12, medium: 10, full: 6, wide: 0, vwide: 0 };
 
 // ───────────────────────── motor ─────────────────────────
 export class Engine {
@@ -267,12 +271,15 @@ export class Engine {
     this.W = width; this.Ht = height;
     if (this.renderer) { this.renderer.setPixelRatio(1); this.renderer.setSize(width, height, false); this.renderer.autoClear = false; }
     this._q = new THREE.Quaternion();
+    this.post = null;
+    if (this.renderer) { try { this.post = new Post(THREE, this.renderer, width, height); } catch (e) { console.warn('post desactivado:', e.message); this.post = null; } }
     this.reset();
   }
 
   setSize(w, h) {
     this.W = w; this.Ht = h;
     if (this.renderer) this.renderer.setSize(w, h, false);
+    if (this.post) this.post.setSize(w, h);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     const hw = (1920 * (w / h)) / 2;
     Object.assign(this.ocam, { left: -hw, right: hw, top: 960, bottom: -960 }); this.ocam.updateProjectionMatrix();
@@ -286,6 +293,8 @@ export class Engine {
     this.scene.add(this.world); this.overlay.add(this.hudRoot);
     this.hemi = new T.HemisphereLight(0xffffff, 0x9aa3c0, 1.15); this.scene.add(this.hemi);
     this.sun = new T.DirectionalLight(0xffffff, 1.9); this.sun.position.set(4, 8, 6); this.scene.add(this.sun);
+    this.sky = makeSky(T); this.sky.visible = false; this.scene.add(this.sky);
+    this.look = 'day'; this.lookDef = LOOKS.day; this.cardTintRGB = [1, 1, 1]; this.cardMats = new Set(); this.creep = 0.04; this.postOn = true;
     this.camera = new T.PerspectiveCamera(40, this.W / this.Ht, 0.1, 400);
     this.ocam = new T.OrthographicCamera(-540, 540, 960, -960, -100, 100); this.ocam.position.z = 10;
     this.ents = {}; this.sys = {}; this.bursts = []; this.events = []; this.sfx = []; this.issues = [];
@@ -293,6 +302,13 @@ export class Engine {
     this.camLayers = []; this.subs = null; this.words = []; this.duration = 5; this.t = 0;
     this.bg = '#cfe8ff';
     this.setSize(this.W, this.Ht);
+  }
+
+  /** Estilo de luz/cielo: 'day' | 'golden'. keepBg: si el guion fija meta.bg se respeta el fondo liso. */
+  setLook(name, keepBg = false) {
+    applyLook(this, name);
+    if (keepBg) { this.sky.visible = false; this.scene.background = new this.T.Color(this.bg = this.meta?.bg || this.bg); }
+    return this.look;
   }
 
   disposeAll() {
@@ -314,6 +330,9 @@ export class Engine {
     if (meta.light) { if (meta.light.amb !== undefined) this.hemi.intensity = meta.light.amb; if (meta.light.sun !== undefined) this.sun.intensity = meta.light.sun; }
     this.bg = meta.bg || '#cfe8ff';
     this.scene.background = new T.Color(this.bg);
+    this.postOn = !!this.post && meta.post !== false; this.H.hulls = !this.postOn; // con post, la tinta es un pase (ink); sin post, contornos de malla
+    this.creep = meta.creep ?? 0.04; // empuje lento de cámara en los planos (fracción de distancia por segundo; 0 = sin)
+    this.setLook(meta.look || 'day', !!meta.bg);
     if (meta.fog) this.scene.fog = new T.Fog(this.bg, meta.fog[0] ?? 20, meta.fog[1] ?? 60);
     this.subs = new Subs(T, this.overlay, this.words, meta.subs || {});
     this.overlay.remove(this.hudRoot); this.overlay.add(this.hudRoot); // HUD por debajo de subtítulos
@@ -406,7 +425,7 @@ export class Engine {
       else base.err(`subs.${name} no existe. Usa subs.hide / subs.show (estilo en meta.subs)`);
       return t;
     }
-    if (id === 'cam' || (id === 'fx' && ['shake', 'punch'].includes(name))) return this.execCam(name, { ...base, d }, id);
+    if (id === 'cam' || (id === 'fx' && ['shake', 'punch', 'kick'].includes(name))) return this.execCam(name, { ...base, d }, id);
     if (id === 'fx') return this.execFx(name, { ...base, d });
 
     const e = this.ents[id];
@@ -470,7 +489,7 @@ export class Engine {
         const fov = a.fov ?? get('fov');
         const dist = a.dist ?? Hv / (2 * Math.tan(rad(fov / 2)));
         tw('lx', look[0], dur); tw('ly', look[1], dur); tw('lz', look[2], dur);
-        tw('dist', dist, dur); tw('az', a.az ?? 0, dur); tw('el', a.el ?? 3, dur); tw('fov', fov, dur); tw('roll', a.roll ?? 0, dur);
+        tw('dist', dist, dur); tw('dof', a.dof ?? DOF_BY_SIZE[a.size || 'medium'] ?? 0, dur); this.creepFrom(t + dur, t, dur, ease); tw('az', a.az ?? 0, dur); tw('el', a.el ?? 3, dur); tw('fov', fov, dur); tw('roll', a.roll ?? 0, dur);
         return t + dur;
       }
       case 'pan': {
@@ -488,6 +507,7 @@ export class Engine {
         tw('dist', to); return t + (d ?? 0.6);
       }
       case 'orbit': tw('az', get('az') + (a.deg ?? 30)); return t + (d ?? 1);
+      case 'dof': tw('dof', a.px ?? a.to ?? 12); return t + (d ?? 0.4);
       case 'tilt': tw('el', get('el') + (a.deg ?? 10)); return t + (d ?? 0.6);
       case 'roll': tw('roll', a.deg ?? 0); return t + (d ?? 0.4);
       case 'fov': tw('fov', a.to ?? 40); return t + (d ?? 0.4);
@@ -499,10 +519,18 @@ export class Engine {
         return t + (d ?? 0);
       }
       case 'unfollow': bake(); return t;
+      case 'kick': this.camLayers.push({ n: 'kick', t0: t, t1: t + (d ?? 0.23), a: { amp: a.amp ?? 0.1, roll: a.roll ?? 2.5 } }); return t + (d ?? 0.23);
       case 'shake': this.camLayers.push({ n: 'shake', t0: t, t1: t + (d ?? 0.4), a: { amp: a.amp ?? 0.12, hz: a.hz ?? 28 } }); return t + (d ?? 0.4);
       case 'punch': this.camLayers.push({ n: 'punch', t0: t, t1: t + (d ?? 0.3), a: { amt: a.amt ?? 0.18 } }); return t + (d ?? 0.3);
-      default: c.err(`${ns}.${name} no existe.${suggest(name, ['shot', 'cut', 'pan', 'zoom', 'orbit', 'tilt', 'roll', 'fov', 'follow', 'unfollow', 'shake', 'punch'])} Acciones cam: shot cut pan zoom orbit tilt roll fov follow unfollow shake punch`); return t;
+      default: c.err(`${ns}.${name} no existe.${suggest(name, ['shot', 'cut', 'pan', 'zoom', 'orbit', 'tilt', 'roll', 'fov', 'follow', 'unfollow', 'shake', 'punch', 'kick', 'dof'])} Acciones cam: shot cut pan zoom orbit tilt roll fov follow unfollow shake punch`); return t;
     }
+  }
+
+  /** Cada plano "respira": tras el glide, la cámara avanza muy despacio (sin planos estáticos). */
+  creepFrom(end, t0, dur, ease) {
+    const ch = this.camCh.crp, r = this.creep; if (!ch) return;
+    ch.tween(t0, t0 + dur, 1, ease);
+    if (r > 0) { const push = 0.2; ch.tween(end, end + push / r, 1 - push, EASE.lin); }
   }
 
   followOffset(l, t) {
@@ -541,21 +569,26 @@ export class Engine {
     // cámara
     const v = {};
     for (const k in this.camCh) v[k] = this.camCh[k].sample(t);
-    let off = [0, 0, 0], sh = [0, 0, 0], fovMul = 1;
+    let off = [0, 0, 0], sh = [0, 0, 0], fovMul = 1, kRoll = 0;
     for (const l of this.camLayers) {
       if (t < l.t0 || t > l.t1) continue;
       const lt = t - l.t0, dur = l.t1 - l.t0, u = Math.min(1, lt / Math.max(dur, 1e-3));
       if (l.n === 'follow') { const o = this.followOffset(l, t); off = off.map((x, i) => x + o[i]); }
       if (l.n === 'shake') { const e = Math.min(1, (dur - lt) / 0.15); sh = [noise(lt * l.a.hz) * l.a.amp * e, noise(lt * l.a.hz + 17) * l.a.amp * e, 0]; }
+      if (l.n === 'kick') { const e = (1 - u) * (1 - u), sg = Math.floor(lt * 30) % 2 ? -1 : 1; sh = [sh[0] + sg * l.a.amp * e, sh[1] - sg * l.a.amp * 0.6 * e, sh[2]]; kRoll += sg * l.a.roll * e; }
       if (l.n === 'punch') fovMul *= 1 - l.a.amt * Math.sin(Math.PI * u);
     }
     const look = [v.lx + off[0] + sh[0] * 0.5, v.ly + off[1] + sh[1] * 0.5, v.lz + off[2]];
-    const az = rad(v.az), el = rad(v.el);
-    this.camera.position.set(look[0] + v.dist * Math.cos(el) * Math.sin(az) + sh[0], look[1] + v.dist * Math.sin(el) + sh[1], look[2] + v.dist * Math.cos(el) * Math.cos(az));
-    this.camera.up.set(Math.sin(rad(v.roll)), Math.cos(rad(v.roll)), 0);
+    const az = rad(v.az), el = rad(v.el), dist = v.dist * v.crp; this.focus = dist; this.dofPx = Math.max(0, v.dof); this.camAz = v.az;
+    this.camera.position.set(look[0] + dist * Math.cos(el) * Math.sin(az) + sh[0], look[1] + dist * Math.sin(el) + sh[1], look[2] + dist * Math.cos(el) * Math.cos(az));
+    this.camera.up.set(Math.sin(rad(v.roll + kRoll)), Math.cos(rad(v.roll + kRoll)), 0);
     this.camera.lookAt(look[0], look[1], look[2]);
     if (Math.abs(this.camera.fov - v.fov * fovMul) > 1e-6) { this.camera.fov = v.fov * fovMul; this.camera.updateProjectionMatrix(); }
     this.camera.updateMatrixWorld?.(true);
+    // luz / cielo (sol relativo a la cámara, sigue al plano)
+    updateSun(this, v.az, look);
+    this.sky.position.set(this.camera.position.x, this.camera.position.y, this.camera.position.z);
+    const tint = this.cardTintRGB; for (const m of this.cardMats) m.color.setRGB?.(tint[0], tint[1], tint[2]);
     // entidades
     for (const e of Object.values(this.ents)) e.update(t, this);
     for (const b of this.bursts) b.update(t);
@@ -566,8 +599,8 @@ export class Engine {
     this.update(t);
     const r = this.renderer;
     if (!r) return;
-    r.clear();
-    r.render(this.scene, this.camera);
+    if (this.postOn && this.post) this.post.render(this.scene, this.camera, { dof: this.dofPx, focus: this.focus, sat: this.lookDef.sat, fogFar: this.scene.fog?.far ?? 300 });
+    else { r.setRenderTarget(null); r.clear(); r.render(this.scene, this.camera); }
     r.clearDepth();
     r.render(this.overlay, this.ocam);
   }

@@ -1,6 +1,6 @@
 // studio.js — interfaz: reproductor, línea de tiempo, editor de escena, catálogo, prompt maestro, kits nuevos y exportación.
 import { Engine, register, EASE, REG } from './engine/core.js';
-import './kits/kit_stick.js'; import './kits/kit_props.js'; import './kits/kit_env.js';
+import './kits/kit_bean.js'; import './kits/kit_props.js'; import './kits/kit_env.js';
 import { parseTranscript, compactScript, sentences } from './engine/words.js';
 import { buildCatalog, kitLine } from './engine/catalog.js';
 import { buildPrompt, estTokens } from './engine/prompt.js';

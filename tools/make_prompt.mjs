@@ -1,6 +1,6 @@
 // Uso:  node tools/make_prompt.mjs transcript.json [notas.txt] > prompt.txt
 import fs from 'node:fs';
-import '../kits/kit_stick.js'; import '../kits/kit_props.js'; import '../kits/kit_env.js';
+import '../kits/kit_bean.js'; import '../kits/kit_props.js'; import '../kits/kit_env.js';
 import { parseTranscript, compactScript } from '../engine/words.js';
 import { buildCatalog } from '../engine/catalog.js';
 import { buildPrompt } from '../engine/prompt.js';

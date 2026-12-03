@@ -1,6 +1,6 @@
 import { THREE, worldPos } from './stub_three.mjs';
 import { Engine } from '../engine/core.js';
-import '../kits/kit_stick.js';
+import '../kits/kit_bean.js';
 const eng = new Engine({ canvas: null, THREE });
 eng.load({ ents: { h: { kit: 'char.stick' } }, timeline: [] }, null);
 const e = eng.ents.h;

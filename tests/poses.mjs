@@ -1,6 +1,6 @@
 import { THREE, worldPos } from './stub_three.mjs';
 import { Engine } from '../engine/core.js';
-import { POSES } from '../kits/kit_stick.js'; import '../kits/kit_props.js'; import '../kits/kit_env.js';
+import { POSES } from '../kits/kit_bean.js'; import '../kits/kit_props.js'; import '../kits/kit_env.js';
 const eng = new Engine({ canvas: null, THREE });
 const f = (n) => n.toFixed(2).padStart(6);
 const out = [];

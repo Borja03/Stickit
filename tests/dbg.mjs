@@ -1,6 +1,6 @@
 import { THREE, worldPos } from './stub_three.mjs';
 import { Engine } from '../engine/core.js';
-import '../kits/kit_stick.js'; import '../kits/kit_props.js';
+import '../kits/kit_bean.js'; import '../kits/kit_props.js';
 const eng = new Engine({ canvas: null, THREE });
 eng.load({ ents: { h: { kit: 'char.stick' }, b: { kit: 'prop.book', hidden: true } }, timeline: [[1, 'b.attach', { to: 'h', joint: 'handR' }], [1, 'b.show']] }, null);
 eng.update(1.5);

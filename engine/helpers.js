@@ -7,8 +7,8 @@ export function makeH(T) {
   // --- materiales ---------------------------------------------------------
   let grad = null;
   try {
-    const d = new Uint8Array([85, 165, 255]);
-    grad = new T.DataTexture(d, 3, 1, T.RedFormat);
+    const d = new Uint8Array([110, 255]); // dos tonos (luz / sombra), estilo cartoon
+    grad = new T.DataTexture(d, 2, 1, T.RedFormat);
     grad.minFilter = grad.magFilter = T.NearestFilter;
     grad.needsUpdate = true;
   } catch (_) { grad = null; }
@@ -34,7 +34,7 @@ export function makeH(T) {
   // geoFn(extra) → geometría inflada `extra` unidades (para el contorno)
   const solid = (geoFn, color, o, minDim) => {
     const m = new T.Mesh(geoFn(0), o.basic ? H.basic(color) : H.mat(color, o.mat));
-    if (o.out !== 0 && o.out !== false) {
+    if (H.hulls !== false && o.out !== 0 && o.out !== false) { // con postproceso la tinta la dibuja ink (H.hulls=false)
       const th = Math.min(H.th * (typeof o.out === 'number' ? o.out : 1), minDim * 0.22);
       const h = new T.Mesh(geoFn(th), new T.MeshBasicMaterial({ color: H.ink, side: T.BackSide }));
       h.userData.hull = true;

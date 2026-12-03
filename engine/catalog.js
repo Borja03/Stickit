@@ -29,13 +29,13 @@ export function buildCatalog({ cats = ['char', 'env', 'prop', 'hud'] } = {}) {
   const blocks = [];
   const names = { char: 'PERSONAJES', prop: 'PROPS 3D (base en y=0)', env: 'ENTORNOS (solo 1 por escena; show por defecto = none)', hud: 'PANTALLA (HUD; x,y ∈ [-1,1], y arriba)' };
   for (const cat of ['char', 'env', 'prop', 'hud'].filter((c) => cats.includes(c))) {
-    const defs = Object.values(REG[cat]);
+    const defs = Object.values(REG[cat]).filter((d) => !d.hidden);
     if (!defs.length) continue;
     blocks.push(`## ${names[cat]}\n` + defs.map(kitLine).join('\n'));
   }
   blocks.push(`## ACCIONES GENÉRICAS (cualquier entidad, d = duración en s)\n${GEN_DOC}`);
-  blocks.push(`## CÁMARA  cam.<acción>\nshot|cut {size:${SIZE_NAMES.join('|')}, on:"id"|["id","id"]|[x,y,z], az:grados, el:grados, dx,dy,dz, dist, fov, roll, d}  (cut = sin transición)\npan {to|by|on}  zoom {by:<1 acerca | to | size}  orbit {deg}  tilt {deg}  roll {deg}  fov {to}  follow {on,lag,axes:"xz",d} / unfollow  shake {amp,d}  punch {amt,d}`);
-  blocks.push(`## FX  fx.<acción>\nshake{amp,d} punch{amt,d} flash{color,d} fade{color,to,d} bars{on:true|false,d} speed{d} vignette{to,d} burst{kind:confetti|sparks|smoke|rain|snow|hearts|stars, at:"id"|[x,y,z], n, d, colors}`);
+  blocks.push(`## CÁMARA  cam.<acción>\nshot|cut {size:${SIZE_NAMES.join('|')}, on:"id"|["id","id"]|[x,y,z], az:grados, el:grados, dx,dy,dz, dist, fov, roll:4-5 típico, dof:px (auto por plano: primeros planos desenfocan el fondo), d}  (cut = sin transición; tras cada plano la cámara avanza muy despacio sola)\npan {to|by|on}  zoom {by:<1 acerca | to | size}  orbit {deg}  tilt {deg}  roll {deg}  fov {to}  follow {on,lag,axes:"xz",d} / unfollow  shake {amp,d}  punch {amt,d}  kick {amp,roll,d} (sacudida seca en un impacto: cambia de signo cada frame y decae en ~7 f)  dof {px,d}`);
+  blocks.push(`## FX  fx.<acción>\nshake{amp,d} punch{amt,d} kick{amp,roll,d} flash{color,d} fade{color,to,d} bars{on:true|false,d} speed{d} vignette{to,d} burst{kind:confetti|sparks|smoke|rain|snow|hearts|stars, at:"id"|[x,y,z], n, d, colors}`);
   blocks.push(`## SONIDO  sfx.<nombre>  {v:0..1}\n${SFX_NAMES.join(' ')}`);
   blocks.push(`## SUBTÍTULOS  automáticos desde el guion (karaoke). Control: meta.subs{style:karaoke|pop|plain,y,hi,color,size,maxWords,caps,on}; [t,"subs.hide",{d}] / [t,"subs.show"]`);
   blocks.push(`## EASE  ease: ${Object.keys(EASE).join('|')} (por defecto io)`);
