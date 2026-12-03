@@ -1,5 +1,5 @@
 // kit_bean.js — char.bean (alias char.stick): stickman western 2D (cabeza ovalada enorme) en tarjeta (billboard) dentro del mundo 3D.
-// Mismos canales, poses, emotes, acciones y habla sincronizada que el stickman anterior; cambia solo el dibujo (Canvas2D, contorno negro grueso y uniforme).
+// Mismos canales, poses, emotes, acciones y habla sincronizada que el stickman anterior; cambia solo el dibujo (Canvas2D, contorno grueso color tinta + sombreado plano).
 import { register, EASE } from '../engine/core.js';
 
 const D = Math.PI / 180;
@@ -89,9 +89,11 @@ function wordMouth(ws, t) {
 
 // ───────────────────────── render 2D de la tarjeta (estilo "2D en mundo 3D") ─────────────────────────
 // Esqueleto 3D (mismos canales que siempre) → proyección ortográfica con el giro respecto a la cámara → dibujo Canvas2D en una tarjeta 600×1000.
-// Cabeza ovalada (~45 % de la altura), torso cápsula, piernas de palo largas sin pies, manos de guante, contorno negro uniforme.
-const INK = '#0b090c';
-const LW = 10; // contorno uniforme (≈7 px a 1080 de ancho en plano medio)
+// Cabeza ovalada (~45 % de la altura), torso cápsula, piernas gruesas largas sin pies, manos de guante, contorno color tinta uniforme y sombreado plano según el sol.
+const INK = '#241726';
+const LW = 12;
+const SHADE = 'rgba(40,30,90,.24)', LIGHT = 'rgba(255,255,255,.22)';
+let LSIDE = 1; // 1 = luz desde la derecha de pantalla
 const U = { HW: 270, HH: 325, LEG: 135, FOOT: 8, TORSO: 150, SH_Y: 118, SH_W: 40, HIP_W: 24, ARM1: 100, ARM2: 95, GROUND: 975, CX: 300, CW: 600, CHT: 1000 };
 const K = 1.9 / 735; // metros por px de tarjeta (adulto = 735 px = 1.9 m)
 const cosS = (a) => [Math.cos(a), Math.sin(a)];
@@ -118,14 +120,16 @@ function inkShape(g, path, fill, lw = LW) {
   g.lineWidth = lw; g.strokeStyle = INK; g.lineJoin = 'round'; g.lineCap = 'round'; path(); g.stroke();
 }
 function limb(g, pts, w, col) {
-  const line = () => { g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y); };
+  const line = (dx = 0) => { g.beginPath(); g.moveTo(pts[0].x + dx, pts[0].y); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x + dx, pts[i].y); };
   g.lineCap = 'round'; g.lineJoin = 'round';
-  if (col && col !== INK) { g.strokeStyle = INK; g.lineWidth = w + 2 * LW - 4; line(); g.stroke(); g.strokeStyle = col; g.lineWidth = w; line(); g.stroke(); } else { g.strokeStyle = INK; g.lineWidth = w; line(); g.stroke(); }
+  g.strokeStyle = INK; g.lineWidth = w + 2 * LW - 4; line(); g.stroke();
+  g.strokeStyle = col || INK; g.lineWidth = w; line(); g.stroke();
+  if (w > 14) { g.strokeStyle = SHADE; g.lineWidth = w * 0.42; line(-LSIDE * w * 0.26); g.stroke(); g.strokeStyle = LIGHT; g.lineWidth = w * 0.14; line(LSIDE * w * 0.22); g.stroke(); }
 }
 const beanPath = (g, W, H) => { g.beginPath(); g.ellipse(0, 0, W / 2, H / 2, 0, 0, Math.PI * 2); g.closePath(); }; // cabeza ovalada
 function drawHair(g, p, W, H, phase) { // phase 'back' | 'front'
   const hc = p.hairColor, kind = p.hair; if (!hc || kind === 'none') return;
-  const fill = (path) => inkShape(g, path, hc, 5);
+  const fill = (path) => inkShape(g, path, hc, LW - 3);
   if (phase === 'back') {
     if (kind === 'long') fill(() => { g.beginPath(); g.moveTo(-W * 0.55, -H * 0.2); g.quadraticCurveTo(-W * 0.62, H * 0.75, -W * 0.3, H * 0.8); g.lineTo(W * 0.3, H * 0.8); g.quadraticCurveTo(W * 0.62, H * 0.75, W * 0.55, -H * 0.2); g.quadraticCurveTo(0, -H * 0.9, -W * 0.55, -H * 0.2); g.closePath(); });
     return;
@@ -139,7 +143,7 @@ function drawHair(g, p, W, H, phase) { // phase 'back' | 'front'
 }
 function drawHat(g, p, W, H) {
   const hc = p.hatColor, k = p.hat; if (!k || k === 'none') return;
-  const f = (path, col = hc) => inkShape(g, path, col, 5);
+  const f = (path, col = hc) => inkShape(g, path, col, LW - 2);
   const top = -H * 0.46;
   const dome = (r, y, c = hc) => f(() => { g.beginPath(); g.ellipse(0, y, r, r * 0.8, 0, Math.PI, 0); g.closePath(); }, c);
   const rect = (x, y, w, h, c = hc, r = 8) => f(() => { g.beginPath(); g.roundRect(x, y, w, h, r); }, c);
@@ -182,19 +186,19 @@ function drawFace(g, F) { // F: {at(lx,ly)→{x,y,v,sx,rot}, B, blink, open, p, 
     const k = sgn === 1 ? 1 : (B.eyeL ?? 1), e = eyeOpen * k;
     const big = Math.min(1.4, Math.max(1, B.eye ?? 1)), r = 35 * big;
     feat(sgn * sep, EY, () => {
-      g.strokeStyle = INK; g.lineWidth = LW - 2;
+      g.strokeStyle = INK; g.lineWidth = LW;
       if (e < 0.28) { g.beginPath(); g.moveTo(-26, 4); g.quadraticCurveTo(0, (B.eye ?? 1) > 0.2 && !F.blink ? -14 : 10, 26, 4); g.stroke(); return; }
       const ry = r * Math.min(1, e);
       const ball = () => { g.beginPath(); g.ellipse(0, 0, r, ry, 0, 0, 7); };
       g.fillStyle = '#ffffff'; ball(); g.fill();
       g.save(); ball(); g.clip();
-      g.fillStyle = INK; g.beginPath(); g.arc((B.eyeX || 0) * r * 0.45, -(B.eyeY || 0) * ry * 0.45, 10 * Math.max(0.3, B.pupil ?? 1), 0, 7); g.fill();
+      g.fillStyle = INK; g.beginPath(); g.arc((B.eyeX || 0) * r * 0.45, -(B.eyeY || 0) * ry * 0.45 + ry * 0.15, 9 * Math.max(0.3, B.pupil ?? 1), 0, 7); g.fill();
       const lid = Math.max(0, Math.min(0.85, B.lid || 0));
       if (lid > 0.02) { const y = -ry + 2 * ry * lid; g.fillStyle = p.skin; g.fillRect(-r - 4, -ry - 4, 2 * r + 8, y + ry + 4); g.beginPath(); g.moveTo(-r, y); g.lineTo(r, y); g.stroke(); }
       g.restore(); ball(); g.stroke();
     });
     const by = EY - 58 * big - (B.brY || 0) * 367 - (sgn === 1 ? (B.brL || 0) * 367 : 0) + (e < 0.3 ? 20 : 0) + (B.lid || 0) * 22;
-    feat(sgn * sep, by, () => { g.rotate(-sgn * (B.brA || 0) * D); g.strokeStyle = INK; g.lineWidth = 17; g.beginPath(); g.moveTo(-28, 0); g.lineTo(28, sgn * 2); g.stroke(); }, 0.08);
+    feat(sgn * sep, by, () => { g.rotate(-sgn * (B.brA || 0) * D); g.strokeStyle = INK; g.lineWidth = 22; g.beginPath(); g.moveTo(-30, 2); g.quadraticCurveTo(0, -6, 30, sgn * 2); g.stroke(); }, 0.08);
     if ((B.worry || 0) > 0.3) feat(sgn * (sep + 50), EY + 38, () => { g.strokeStyle = INK; g.lineWidth = 4; for (let i = 0; i < 2; i++) { g.beginPath(); g.moveTo(-10, i * 12); g.quadraticCurveTo(0, i * 12 + 7, 10, i * 12); g.stroke(); } });
   }
   if (p.nose) feat(0, 38, () => { g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 10, 0.2, Math.PI * 0.9); g.stroke(); });
@@ -214,7 +218,7 @@ function drawFace(g, F) { // F: {at(lx,ly)→{x,y,v,sx,rot}, B, blink, open, p, 
   });
   if (p.mustache) feat(0, 66, () => { // manillar: las puntas siguen a la sonrisa
     const lift = smile * 22;
-    g.fillStyle = p.mustacheColor; g.strokeStyle = INK; g.lineWidth = 4;
+    g.fillStyle = p.mustacheColor; g.strokeStyle = INK; g.lineWidth = 6;
     for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, -10); g.bezierCurveTo(s * 34, -24, s * 52, 12, s * 78, -lift - 6); g.quadraticCurveTo(s * 90, -lift - 24, s * 76, -lift - 22); g.bezierCurveTo(s * 104, -lift - 18, s * 80, 28 - lift * 0.4, s * 46, 20); g.quadraticCurveTo(s * 18, 20, 0, 6); g.closePath(); g.fill(); g.stroke(); }
   });
   if (p.straw) feat(30, MY + 4, () => { g.strokeStyle = INK; g.lineWidth = 11; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(50, 8, 100, 44); g.stroke(); g.strokeStyle = '#e8c25a'; g.lineWidth = 5; g.stroke(); });
@@ -245,15 +249,15 @@ function drawCard(inst, B, ctx2) {
       g.beginPath(); g.ellipse(2, -13, 8, 13, 0.6, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.ellipse(10, 2, 21, 16, 0, 0, 7); g.fill(); g.stroke();
       g.lineWidth = 4; g.beginPath(); g.moveTo(15, -2); g.lineTo(30, -2); g.moveTo(15, 7); g.lineTo(28, 8); g.stroke(); g.restore();
     };
-    if (sl) limb(g, [a.sh, a.elb, a.wr], 20, sc);
-    else { if (outfit === 'tshirt' || outfit === 'fringe' || outfit === 'sheriff') { const e = { x: a.sh.x + (a.elb.x - a.sh.x) * 0.46, y: a.sh.y + (a.elb.y - a.sh.y) * 0.46 }; limb(g, [a.sh, a.elb, a.wr], 11, p.color); limb(g, [a.sh, e], 24, sc); } else limb(g, [a.sh, a.elb, a.wr], 12, p.color); }
+    if (sl) limb(g, [a.sh, a.elb, a.wr], 32, sc);
+    else { if (outfit === 'tshirt' || outfit === 'fringe' || outfit === 'sheriff') { const e = { x: a.sh.x + (a.elb.x - a.sh.x) * 0.46, y: a.sh.y + (a.elb.y - a.sh.y) * 0.46 }; limb(g, [a.sh, a.elb, a.wr], 22, p.color); limb(g, [a.sh, e], 36, sc); } else limb(g, [a.sh, a.elb, a.wr], 22, p.color); }
     hand();
   };
   const aZ = arms.map((a) => (a.elb.z + a.wr.z) / 2);
   arms.forEach((a, i) => { if (aZ[i] < 0) armDraw(a, i); });
   // ─ piernas
   const order = legs.map((l, i) => i).sort((a, b) => legs[a].ank.z - legs[b].ank.z);
-  for (const i of order) { const l = legs[i]; limb(g, [l.hip, l.knee, l.ank], pants ? 16 : 14, pants || p.color); } // palo sin pie definido
+  for (const i of order) { const l = legs[i]; limb(g, [l.hip, l.knee, l.ank], 30, pants || p.color); }
   // ─ torso cápsula / judía
   if (outfit !== 'none') {
     const a = arms[0].sh, b = arms[1].sh;
@@ -263,13 +267,20 @@ function drawCard(inst, B, ctx2) {
     const body = () => { g.beginPath(); g.moveTo(cx + tx, sy); g.bezierCurveTo(cx + sw * 1.05, sy, cx + sw, sy + h * 0.35, hx + bw * 0.96, sy + h * 0.6); g.bezierCurveTo(hx + bw * 1.1, by + 4, hx + bw * 0.6, by + 8, hx, by + 8); g.bezierCurveTo(hx - bw * 0.6, by + 8, hx - bw * 1.1, by + 4, hx - bw * 0.96, sy + h * 0.6); g.bezierCurveTo(cx - sw, sy + h * 0.35, cx - sw * 1.05, sy, cx + tx, sy); g.closePath(); };
     inkShape(g, body, sc);
     g.save(); body(); g.clip();
+    g.fillStyle = SHADE; g.beginPath(); g.ellipse(hx - LSIDE * sw * 1.25, sy + h * 0.6, sw * 0.8, h * 1.1, 0, 0, 7); g.fill();
+    g.fillStyle = LIGHT; g.beginPath(); g.ellipse(cx + LSIDE * sw * 0.7, sy + h * 0.25, sw * 0.18, h * 0.3, 0, 0, 7); g.fill();
     if (front > 0.2) {
       if (outfit === 'fringe') { // canesú con fleco rojo-blanco
         const yy = sy + h * 0.3;
         for (let x = cx - sw, k = 0; x < cx + sw; x += 13, k++) { const dip = 26 * (1 - Math.abs(x - cx) / sw); g.strokeStyle = k % 2 ? '#fff6e8' : '#8f1f22'; g.lineWidth = 8; g.beginPath(); g.moveTo(x, yy + dip); g.lineTo(x, yy + dip + 24); g.stroke(); }
         g.strokeStyle = '#fff6e8'; g.lineWidth = 7; g.beginPath(); g.moveTo(cx - sw, yy - 2); g.lineTo(cx, yy + 28); g.lineTo(cx + sw, yy - 2); g.stroke();
       }
-      if (outfit === 'sheriff' || outfit === 'vest') for (const s of [-1, 1]) { g.fillStyle = p.accent || '#7a4a2c'; g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); g.moveTo(cx + s * 12, sy); g.lineTo(cx + s * sw * 1.3, sy); g.lineTo(cx + s * sw * 1.3, by + 20); g.lineTo(cx + s * 22, by + 20); g.closePath(); g.fill(); g.stroke(); }
+      if (outfit === 'sheriff' || outfit === 'vest') for (const s of [-1, 1]) {
+        const lap = () => { g.beginPath(); g.moveTo(cx + s * 12, sy); g.lineTo(cx + s * sw * 1.3, sy); g.lineTo(cx + s * sw * 1.3, by + 20); g.lineTo(cx + s * 22, by + 20); g.closePath(); };
+        g.fillStyle = p.accent || '#7a4a2c'; g.strokeStyle = INK; g.lineWidth = LW - 2; lap(); g.fill(); g.stroke();
+        if (s === -LSIDE) { g.fillStyle = SHADE; lap(); g.fill(); }
+        g.setLineDash([10, 9]); g.strokeStyle = 'rgba(255,240,220,.7)'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + s * 30, sy + 14); g.lineTo(cx + s * 36, by + 4); g.stroke(); g.setLineDash([]);
+      }
       if (outfit === 'suit') { g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(cx - 24, sy); g.lineTo(cx + 24, sy); g.lineTo(cx, sy + h * 0.5); g.closePath(); g.fill(); g.strokeStyle = p.accent || '#d62839'; g.lineWidth = 12; g.beginPath(); g.moveTo(cx, sy + 8); g.lineTo(cx, sy + h * 0.42); g.stroke(); }
     }
     if (p.belt) { g.fillStyle = '#2a1c18'; g.fillRect(cx - sw * 2, by - 28, sw * 4, 24); if (front > 0.2) inkShape(g, () => { g.beginPath(); g.roundRect(hx - 19, by - 33, 38, 33, 6); }, '#cfd6de', 6); }
@@ -277,14 +288,18 @@ function drawCard(inst, B, ctx2) {
     if (outfit === 'hoodie') { g.lineWidth = 7; g.beginPath(); g.ellipse(cx, sy + 10, 40, 15, 0, 0, Math.PI); g.stroke(); }
     if (p.badge && front > 0.2) { const x = cx + sw * 0.46, y = sy + h * 0.38; inkShape(g, () => { g.beginPath(); for (let i = 0; i < 10; i++) { const a2 = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 10 : 23; g.lineTo(x + Math.cos(a2) * r, y + Math.sin(a2) * r); } g.closePath(); }, '#ffd04a', 5); }
   } else limb(g, [neck, hipC], 14, p.color);
-  limb(g, [neck, { x: hc.x, y: hc.y + H * 0.42 }], 14, p.color);
+  limb(g, [neck, { x: hc.x, y: hc.y + H * 0.42 }], 22, p.color);
   // ─ cabeza
   const ey = mv(Rh, [0, 1, 0]), ex = mv(Rh, [1, 0, 0]), roll = Math.atan2(ey[0], ey[1]);
   const backFace = mv(Rh, [0, 0, 1])[2] < -0.15;
   g.save(); g.translate(hc.x, hc.y); g.rotate(roll);
   drawHair(g, p, W, H, 'back');
   inkShape(g, () => beanPath(g, W, H), p.skin);
-  { const gr = g.createRadialGradient(-W * 0.18, -H * 0.2, W * 0.1, 0, 0, H * 0.62); gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(0.55, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(150,90,80,.28)'); g.fillStyle = gr; beanPath(g, W, H); g.fill(); g.lineWidth = LW; g.strokeStyle = INK; beanPath(g, W, H); g.stroke(); }
+  { g.save(); beanPath(g, W, H); g.clip();
+    g.fillStyle = 'rgba(80,90,170,.22)'; g.beginPath(); g.ellipse(-LSIDE * W * 0.38, H * 0.12, W * 0.42, H * 0.62, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(80,90,170,.16)'; g.fillRect(-W, H * 0.3, W * 2, H);
+    g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.ellipse(LSIDE * W * 0.2, -H * 0.28, W * 0.16, H * 0.08, LSIDE * -0.5, 0, 7); g.fill();
+    g.restore(); g.lineWidth = LW + 2; g.strokeStyle = INK; beanPath(g, W, H); g.stroke(); }
   if (backFace) { if (p.hair && p.hair !== 'none') { g.save(); beanPath(g, W, H); g.clip(); g.fillStyle = p.hairColor; g.fillRect(-W, -H, W * 2, H * (p.hair === 'long' ? 1.9 : 1.35)); g.restore(); g.lineWidth = 6; g.strokeStyle = INK; beanPath(g, W, H); g.stroke(); } }
   drawHair(g, p, W, H, 'front');
   g.restore();
@@ -419,8 +434,9 @@ function apply(inst, v, L, t, ent) {
   if (!R.reg) { eng.cardMats.add(R.mat); R.reg = true; }
   const op = v.op ?? 1, fading = op < 0.999;
   if (R.fading !== fading) { R.fading = fading; R.mat.alphaTest = fading ? 0 : 0.5; R.mat.transparent = fading; try { R.mat.alphaToCoverage = !fading; } catch (_) { /* */ } R.mat.needsUpdate = true; }
+  LSIDE = Math.sin(((eng.lookDef?.sun?.az ?? 75) * Math.PI) / 180) >= 0 ? 1 : -1;
   const q8 = (x) => Math.round(x * 4);
-  const key = [...POSE_KEYS.map((k) => q8(w(k))), q8(th * 57.3), q8(open * 4), blink ? 1 : 0, q8(bounce * 100), q8(B.rz || 0), R.S, q8((B.eyeX || 0) * 4)].join(',');
+  const key = [...POSE_KEYS.map((k) => q8(w(k))), q8(th * 57.3), q8(open * 4), blink ? 1 : 0, q8(bounce * 100), q8(B.rz || 0), R.S, q8((B.eyeX || 0) * 4), LSIDE].join(',');
   if (key !== R.key) {
     R.key = key;
     drawCard(inst, B, { g: R.canvas.getContext('2d'), S: R.S, th, p, extra, t, hipY, blink, open, pose: { Rt, Rh, legs, arms, neck, hc } });
@@ -440,9 +456,9 @@ const dirTo = (c, to) => c.eng.angleTo(c.e, to, c.t);
 
 let ACT;
 const DEF = {
-  desc: 'Stickman western 2D (cabeza ovalada enorme, torso cápsula, piernas de palo, contorno negro grueso). preset: eddie|sheriff|telegraph|diner_purple|diner_yellow|rider. en una tarjeta que mira a cámara dentro del mundo 3D. Rig completo + habla sincronizada.',
+  desc: 'Stickman western 2D (cabeza ovalada enorme, torso cápsula, piernas gruesas, contorno de tinta y sombreado plano). preset: eddie|sheriff|telegraph|diner_purple|diner_yellow|rider. en una tarjeta que mira a cámara dentro del mundo 3D. Rig completo + habla sincronizada.',
   billboard: true,
-  params: { preset: 'none', color: '#0b090c', skin: '#fbeed3', shoes: '#0b090c', outfit: 'tshirt', shirt: '#d8362f', pants: '', accent: '', hat: 'none', hatColor: '#3b6fd6', hair: 'none', hairColor: '#3a2a1e', glasses: 'none', gloves: '', nose: false, mustache: false, mustacheColor: '#0b090c', straw: false, badge: false, belt: false, dirt: false, hatBand: '' },
+  params: { preset: 'none', color: '#2b2540', skin: '#eef0f8', shoes: '#241726', outfit: 'tshirt', shirt: '#d8362f', pants: '', accent: '', hat: 'none', hatColor: '#3b6fd6', hair: 'none', hairColor: '#3a2a1e', glasses: 'none', gloves: '#e9e6ef', nose: false, mustache: false, mustacheColor: '#241726', straw: false, badge: false, belt: false, dirt: false, hatBand: '' },
   opts: { preset: ['none', ...Object.keys(PRESETS)], outfit: OUTFITS, hat: HATS, hair: HAIRS, glasses: GLASSES },
   chans: { ...BASE },
   dd: { pose: 0.35, emote: 0.2, walk: 1.2, jump: 0.6, wave: 1.5, talk: 1, look: 0.25 },

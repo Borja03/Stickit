@@ -36,7 +36,7 @@ ENV('city', 'Ciudad de fondo con edificios y calle. theme: day|night', { theme: 
   return g;
 }, { opts: { theme: ['day', 'night'] } });
 
-// ── pueblo western: calle de arena en un punto de fuga, fachadas de madera con carteles, mesetas, cables y piedrecitas ──
+// ── pueblo western: calle de arena en un punto de fuga, fachadas de madera detalladas, porches, farolas con halo, sombras cruzadas y polvo ──
 // Código de color por localización: day azul+dorado · blue azul+ámbar · sunset naranja+púrpura · night cobalto
 const TOWN = {
   day: { look: 'day', sky: ['#5b9fe2', '#89c7fa'], sand: '#ddb588', shade: '#8f86b8', mesa: '#b4664a', tint: '#ffffff', cloud: '#ffffff', win: '#42567a' },
@@ -44,57 +44,130 @@ const TOWN = {
   sunset: { look: 'golden', sky: ['#3c375c', '#e7b57d'], sand: '#c18c61', shade: '#5a4672', mesa: '#91584f', tint: '#ffd2a8', cloud: '#f3c3a0', win: '#ffd27a' },
   night: { look: 'day', sky: ['#060c2d', '#1c3389'], sand: '#26386f', shade: '#0b154c', mesa: '#111d5c', tint: '#4a5cb0', cloud: '#34478f', win: '#ffb25a' },
 };
-const FACADES = [['#4f78a8', 'Photographs'], ['#a4402f', 'Feed & Livery'], ['#8a5a38', 'Gunsmiths'], ['#e3cfa4', 'First Bank'], ['#6f93ad', 'Portraits'], ['#b5533a', 'Hotel']];
+const FACADES = [['#4f78a8', 'Photographs', 'Portraits · Tintypes'], ['#a4402f', 'Feed & Livery', 'Hay · Oats · Stables'], ['#8a5a38', 'Gunsmiths', 'Repairs · Ammunition'], ['#e3cfa4', 'First Bank', 'Established 1872'], ['#6f93ad', 'Portraits', 'Family · Weddings'], ['#b5533a', 'Hotel', 'Rooms · Baths · Meals']];
+const TRIM = '#efe2c0', DARKWOOD = '#3a2016';
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const canvasTex = (T, cv) => { const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return t; };
-const facadeTex = (T, [c, name], th, seed, blur) => {
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 640; const g = cv.getContext('2d'), rnd = (() => { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+const facadeTex = (T, [c, name, sub], th, seed, blur) => { // fachada con frontón arqueado (alpha), tablas, cartel, ventanas con marco, sombra del porche
+  const W = 700, HH = 1000, cv = document.createElement('canvas'); cv.width = W; cv.height = HH; const g = cv.getContext('2d');
+  let s = seed; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   if (blur) g.filter = `blur(${blur}px)`;
-  g.fillStyle = c; g.fillRect(-20, -20, 552, 680);
-  for (let x = 0; x < 512; x += 34) { g.fillStyle = `rgba(40,20,40,${0.04 + rnd() * 0.14})`; g.fillRect(x, 0, 30, 640); g.fillStyle = 'rgba(30,15,20,.45)'; g.fillRect(x + 31, 0, 3, 640); }
-  g.fillStyle = '#e8d6ae'; g.fillRect(40, 60, 432, 108); g.strokeStyle = '#4a2b1c'; g.lineWidth = 10; g.strokeRect(40, 60, 432, 108);
-  g.save(); g.translate(256, 118); g.rotate((rnd() - 0.5) * 0.07); g.fillStyle = '#3a2016'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 56px Rockwell, "Roboto Slab", Georgia, serif'; g.fillText(name, 0, 0, 400); g.restore();
-  const win = (x, y, w, h) => { g.fillStyle = '#e8d6ae'; g.fillRect(x - 10, y - 10, w + 20, h + 20); g.fillStyle = th.win; g.fillRect(x, y, w, h); g.fillStyle = '#e8d6ae'; g.fillRect(x + w / 2 - 3, y, 6, h); g.fillRect(x, y + h / 2 - 3, w, 6); };
-  win(70, 220, 100, 120); win(342, 220, 100, 120); win(50, 450, 120, 130); win(342, 450, 120, 130);
-  g.fillStyle = '#4a2b1c'; g.fillRect(206, 430, 100, 210); g.fillStyle = '#7a4a2c'; g.fillRect(214, 440, 40, 150); g.fillRect(258, 440, 40, 150);
-  const gr = g.createLinearGradient(0, 360, 0, 640); gr.addColorStop(0, 'rgba(60,40,110,0)'); gr.addColorStop(1, 'rgba(60,40,110,.45)'); g.fillStyle = gr; g.fillRect(0, 360, 512, 280);
-  return canvasTex(T, cv);
+  const front = () => { g.beginPath(); g.moveTo(0, 120); g.lineTo(60, 120); g.quadraticCurveTo(W / 2, -40, W - 60, 120); g.lineTo(W, 120); g.lineTo(W, HH); g.lineTo(0, HH); g.closePath(); };
+  g.save(); front(); g.clip();
+  g.fillStyle = c; g.fillRect(0, 0, W, HH);
+  for (let y = 20; y < HH; y += 24) { g.fillStyle = `rgba(255,255,255,${0.03 + rnd() * 0.06})`; g.fillRect(0, y, W, 9); g.fillStyle = 'rgba(30,15,40,.32)'; g.fillRect(0, y + 21, W, 3); for (let x = ((y / 24) % 2) * 90 + rnd() * 40; x < W; x += 170 + rnd() * 70) { g.fillStyle = 'rgba(30,15,40,.22)'; g.fillRect(x, y, 3, 21); } }
+  let gr = g.createLinearGradient(0, 0, 0, HH); gr.addColorStop(0, 'rgba(255,250,235,.2)'); gr.addColorStop(0.45, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(40,25,80,.38)'); g.fillStyle = gr; g.fillRect(0, 0, W, HH);
+  g.restore();
+  g.strokeStyle = TRIM; g.lineWidth = 16; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 128); g.lineTo(60, 128); g.quadraticCurveTo(W / 2, -30, W - 60, 128); g.lineTo(W, 128); g.stroke();
+  for (const x of [0, W - 34]) { g.fillStyle = TRIM; g.fillRect(x, 128, 34, HH); g.fillStyle = 'rgba(60,40,90,.28)'; g.fillRect(x + 24, 128, 10, HH); }
+  // cartel con sombra, doble marco, nombre + subtítulo
+  g.fillStyle = 'rgba(20,10,30,.35)'; g.fillRect(82, 178, 564, 200);
+  g.fillStyle = TRIM; g.fillRect(68, 160, 564, 196); g.strokeStyle = '#5a3a26'; g.lineWidth = 10; g.strokeRect(68, 160, 564, 196); g.strokeStyle = 'rgba(90,58,38,.6)'; g.lineWidth = 3; g.strokeRect(88, 180, 524, 156);
+  g.save(); g.translate(W / 2, 240); g.rotate((rnd() - 0.5) * 0.03); g.fillStyle = DARKWOOD; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '900 92px Rockwell, "Roboto Slab", Georgia, serif'; g.fillText(name.toUpperCase(), 0, 0, 500);
+  g.font = '700 28px Georgia, serif'; g.fillText(sub.toUpperCase().split('').join(' '), 0, 72, 440); g.restore();
+  // cornisa con dentículos
+  g.fillStyle = TRIM; g.fillRect(34, 392, W - 68, 22); g.fillStyle = 'rgba(30,15,40,.35)'; g.fillRect(34, 414, W - 68, 6);
+  for (let x = 46; x < W - 50; x += 28) { g.fillStyle = TRIM; g.fillRect(x, 420, 14, 14); g.fillStyle = 'rgba(30,15,40,.3)'; g.fillRect(x + 10, 420, 4, 14); }
+  const win = (x, y, w, h, blind = true) => {
+    g.fillStyle = 'rgba(20,10,30,.3)'; g.fillRect(x - 8, y - 6, w + 28, h + 30);
+    g.fillStyle = TRIM; g.fillRect(x - 14, y - 14, w + 28, h + 28); g.fillRect(x - 22, y + h + 6, w + 44, 14);
+    g.fillStyle = th.win; g.fillRect(x, y, w, h);
+    const gw = g.createLinearGradient(0, y, 0, y + h); gw.addColorStop(0, 'rgba(10,5,30,0)'); gw.addColorStop(1, 'rgba(10,5,30,.45)'); g.fillStyle = gw; g.fillRect(x, y, w, h);
+    if (blind) { g.fillStyle = 'rgba(240,225,190,.6)'; g.fillRect(x, y, w, h * 0.3); g.fillStyle = 'rgba(90,60,40,.3)'; for (let k = 1; k < 5; k++) g.fillRect(x, y + k * h * 0.06, w, 2); }
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.moveTo(x + w * 0.2, y + h); g.lineTo(x + w * 0.55, y); g.lineTo(x + w * 0.75, y); g.lineTo(x + w * 0.4, y + h); g.fill(); g.restore();
+    g.fillStyle = TRIM; g.fillRect(x + w / 2 - 3, y, 6, h); g.fillRect(x, y + h / 2 - 3, w, 6);
+  };
+  win(120, 452, 90, 78, false); win(490, 452, 90, 78, false);
+  win(76, 640, 170, 210); win(454, 640, 170, 210);
+  g.fillStyle = TRIM; g.fillRect(272, 608, 156, 392); g.fillStyle = DARKWOOD; g.fillRect(286, 622, 128, 378);
+  g.fillStyle = '#6a4028'; g.fillRect(296, 634, 50, 150); g.fillRect(354, 634, 50, 150); g.fillRect(296, 800, 50, 180); g.fillRect(354, 800, 50, 180);
+  g.fillStyle = '#d9b25a'; g.beginPath(); g.arc(398, 812, 7, 0, 7); g.fill();
+  // sombra del tejadillo y oclusión a pie de calle
+  gr = g.createLinearGradient(0, 555, 0, 760); gr.addColorStop(0, 'rgba(30,20,70,.55)'); gr.addColorStop(1, 'rgba(30,20,70,0)'); g.fillStyle = gr; g.fillRect(0, 555, W, 205);
+  gr = g.createLinearGradient(0, 880, 0, HH); gr.addColorStop(0, 'rgba(30,20,60,0)'); gr.addColorStop(1, 'rgba(30,20,60,.5)'); g.fillStyle = gr; g.fillRect(0, 880, W, 120);
+  for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? 'rgba(40,25,30,.12)' : 'rgba(255,245,220,.1)'; g.fillRect(rnd() * W, 120 + rnd() * (HH - 120), 2 + rnd() * 4, 1 + rnd() * 3); }
+  const t = canvasTex(T, cv); t.anisotropy = 4; return t;
 };
 const sandTex = (T, th) => {
   const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d'); let s = 17; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   g.fillStyle = th.sand; g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 40; i++) { const x = rnd() * 512, y = rnd() * 512, r = 30 + rnd() * 80, gr = g.createRadialGradient(x, y, 0, x, y, r), light = i % 2; gr.addColorStop(0, light ? 'rgba(255,230,190,.18)' : 'rgba(90,60,130,.14)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
-  for (let i = 0; i < 500; i++) { g.fillStyle = i % 3 ? 'rgba(80,45,50,.3)' : 'rgba(255,240,210,.4)'; g.beginPath(); g.arc(rnd() * 512, rnd() * 512, 0.6 + rnd() * 2, 0, 7); g.fill(); }
-  const t = canvasTex(T, cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(5, 40); return t;
+  for (let i = 0; i < 50; i++) { const x = rnd() * 512, y = rnd() * 512, r = 30 + rnd() * 90, gr = g.createRadialGradient(x, y, 0, x, y, r), light = i % 2; gr.addColorStop(0, light ? 'rgba(255,230,190,.2)' : 'rgba(90,60,130,.15)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (let i = 0; i < 700; i++) { g.fillStyle = i % 3 ? 'rgba(80,45,50,.3)' : 'rgba(255,240,210,.45)'; g.beginPath(); g.arc(rnd() * 512, rnd() * 512, 0.6 + rnd() * 2.2, 0, 7); g.fill(); }
+  const t = canvasTex(T, cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(5, 40); t.anisotropy = 4; return t;
 };
-const tuftTex = (T) => { // hierba seca desenfocada para enmarcar el primer plano
-  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); g.filter = 'blur(6px)'; g.lineCap = 'round';
-  for (let i = 0; i < 26; i++) { g.strokeStyle = i % 2 ? '#8a6a34' : '#c89c4e'; g.lineWidth = 7; g.beginPath(); g.moveTo(128 + (i - 13) * 3, 246); g.quadraticCurveTo(128 + (i - 13) * 6, 160, 128 + (i - 13) * 9, 60 + (i % 5) * 22); g.stroke(); }
+const groundTex = (T, th) => { // capa de luz/sombra sobre la calle: charcos de sol, sombras cruzadas de los edificios, roderas y sombra de primer plano
+  const W = 512, HH = 1536, cv = document.createElement('canvas'); cv.width = W; cv.height = HH; const g = cv.getContext('2d'); let s = 29; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 16; i++) { const x = 120 + rnd() * 270, y = rnd() * HH, r = 80 + rnd() * 160, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,236,200,.3)'); gr.addColorStop(1, 'rgba(255,236,200,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  g.filter = 'blur(16px)';
+  for (let k = 0; k < 6; k++) { const y0 = 120 + k * 220 + rnd() * 60; g.fillStyle = rgba(th.shade, 0.32); g.beginPath(); g.moveTo(60, y0); g.lineTo(230 + rnd() * 110, y0 + 50); g.lineTo(200 + rnd() * 90, y0 + 140); g.lineTo(60, y0 + 110); g.closePath(); g.fill(); }
+  for (const x of [70, W - 70]) { g.fillStyle = rgba(th.shade, 0.45); g.fillRect(x - 22, 0, 44, HH); }
+  g.filter = 'blur(3px)';
+  for (const x of [221, 291]) { g.strokeStyle = rgba(th.shade, 0.22); g.lineWidth = 10; g.beginPath(); g.moveTo(x, 0); for (let y = 0; y <= HH; y += 64) g.lineTo(x + Math.sin(y * 0.01) * 6, y); g.stroke(); g.strokeStyle = 'rgba(255,240,210,.18)'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 9, 0); for (let y = 0; y <= HH; y += 64) g.lineTo(x + 9 + Math.sin(y * 0.01) * 6, y); g.stroke(); }
+  g.filter = 'blur(24px)';
+  g.fillStyle = rgba(th.shade, 0.5); g.beginPath(); g.moveTo(-40, HH - 330); g.lineTo(300, HH - 180); g.lineTo(330, HH + 40); g.lineTo(-40, HH + 40); g.closePath(); g.fill();
   return canvasTex(T, cv);
 };
-ENV('town', 'Pueblo western en perspectiva (calle de arena, fachadas de madera con carteles, mesetas, cables, farolas). look: day|blue|sunset|night. blur: desenfoque de fachadas (px). fg: hierba/piedras en primer plano', { look: 'day', houses: 7, ground: '', blur: 2, fg: true }, (H, p, e) => {
+const glowTex = (T, col) => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, rgba(col, 0.9)); gr.addColorStop(0.25, rgba(col, 0.35)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return canvasTex(T, cv); };
+const tuftTex = (T, blur = 6) => { // hierba seca: desenfocada para enmarcar el primer plano o nítida para el plano medio
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); if (blur) g.filter = `blur(${blur}px)`; g.lineCap = 'round';
+  for (let i = 0; i < 26; i++) { g.strokeStyle = i % 2 ? '#8a6a34' : '#c89c4e'; g.lineWidth = blur ? 7 : 5; g.beginPath(); g.moveTo(128 + (i - 13) * 3, 246); g.quadraticCurveTo(128 + (i - 13) * 6, 160, 128 + (i - 13) * 9, 60 + (i % 5) * 22); g.stroke(); }
+  return canvasTex(T, cv);
+};
+ENV('town', 'Pueblo western en perspectiva (calle de arena con luces y sombras, fachadas de madera detalladas con porche, mesetas, cables, farolas con halo, polvo). look: day|blue|sunset|night. blur: desenfoque de fachadas (px). fg: hierba/piedras en primer plano', { look: 'day', houses: 7, ground: '', blur: 3, fg: true }, (H, p, e) => {
   const T = H.T, th = TOWN[p.look === 'golden' ? 'sunset' : p.look] || TOWN.day, g = H.grp(), rnd = H.rng(21);
+  const lit = p.look === 'night' || p.look === 'sunset' || p.look === 'golden';
   e.eng.setLook(th.look, !!e.eng.meta?.bg);
-  if (!e.eng.meta?.bg) { e.eng.scene.background = H.gradTex([[0, th.sky[0]], [1, th.sky[1]]]); e.eng.scene.fog = new T.Fog(th.sky[1], 22, 110); }
+  if (!e.eng.meta?.bg) { e.eng.scene.background = H.gradTex([[0, th.sky[0]], [1, th.sky[1]]]); e.eng.scene.fog = new T.Fog(th.sky[1], 16, 95); }
+  // suelo: arena + capa de luz/sombra + piedrecitas
   g.add(H.circle(380, th.sand, { rx: -90, y: -0.04, z: -60, out: 0 }));
   g.add(H.pln(16, 140, '#ffffff', { rx: -90, y: 0, z: -50, mat: { map: sandTex(T, th) } }));
-  for (let i = 0; i < 90; i++) g.add(H.sph(0.025 + rnd() * 0.06, H.mix(th.sand, th.shade, 0.3 + rnd() * 0.5), { x: (rnd() - 0.5) * 11, y: 0.02, z: 5 - rnd() * 22, sy: 0.6, out: 0 }));
-  const house = (x, z, ry, i) => {
-    const fc = FACADES[i % FACADES.length], w = 4.4 + (i % 2) * 0.6, h = 5 + (i % 3) * 0.8, d = 4;
-    const side = H.mix(H.mix(fc[0], th.shade, 0.4), th.tint, 0.1);
-    const body = H.box(w, h, d, side, { y: h / 2 });
-    const front = H.pln(w, h, th.tint, { y: h / 2, z: d / 2 + 0.03, mat: { map: facadeTex(T, fc, th, 7 + i * 13, p.blur) } });
-    const crest = H.box(w * 0.62, 0.8, 0.2, side, { y: h + 0.4, z: d / 2 - 0.1 });
-    const porch = H.box(w, 0.14, 1.1, H.mix('#6b4029', th.shade, 0.3), { y: 2.4, z: d / 2 + 0.55 });
-    const posts = [-1, 1].map((s) => H.cyl(0.06, 0.06, 2.4, H.mix('#6b4029', th.shade, 0.2), { x: s * (w / 2 - 0.2), y: 1.2, z: d / 2 + 1 }));
-    return H.grp([body, front, crest, porch, ...posts], { x, z, ry });
+  g.add(H.pln(16, 48, '#ffffff', { rx: -90, y: 0.01, z: -18, basic: true, mat: { map: groundTex(T, th), transparent: true, depthWrite: false } }));
+  for (let i = 0; i < 160; i++) g.add(H.sph(0.025 + rnd() * 0.06, H.mix(th.sand, th.shade, 0.3 + rnd() * 0.5), { x: (rnd() - 0.5) * 11, y: 0.02, z: 5 - rnd() * 26, sy: 0.6, out: 0 }));
+  for (let i = 0; i < 14; i++) { const sx = rnd() > 0.5 ? 1 : -1; g.add(H.sph(0.08 + rnd() * 0.1, H.mix(th.sand, th.shade, 0.45), { x: sx * (3.4 + rnd() * 1.2), y: 0.04, z: 3 - rnd() * 24, sy: 0.55 })); }
+  // casas
+  const texCache = new Map();
+  const fTex = (i, blur) => { const k = (i % FACADES.length) + '|' + blur; if (!texCache.has(k)) texCache.set(k, facadeTex(T, FACADES[i % FACADES.length], th, 7 + (i % FACADES.length) * 13, blur)); return texCache.get(k); };
+  const wood = H.mix('#6b4029', th.shade, 0.3), cream = H.mix(TRIM, th.tint, 0.15), deck = H.mix('#7a4e30', th.shade, 0.35);
+  const house = (x, z, ry, i, blur = p.blur) => {
+    const w = 4.4 + (i % 2) * 0.6, h = 5 + (i % 3) * 0.8, d = 4, Hp = h + 1.4, pY = Hp * 0.45, fz = d / 2;
+    const side = H.mix(H.mix(FACADES[i % FACADES.length][0], th.shade, 0.4), th.tint, 0.1);
+    const parts = [
+      H.box(w, h, d, side, { y: h / 2 }),
+      H.pln(w, Hp, th.tint, { y: Hp / 2, z: fz + 0.03, mat: { map: fTex(i, blur), alphaTest: 0.5 } }),
+      H.box(w + 0.3, 0.1, 1.3, wood, { y: pY + 0.12, z: fz + 0.65, rx: -5 }),
+      H.box(w + 0.3, 0.26, 0.1, cream, { y: pY - 0.02, z: fz + 1.3 }),
+      H.box(w + 0.2, 0.16, 1.3, deck, { y: 0.08, z: fz + 0.65 }),
+    ];
+    for (const px of [-(w / 2 - 0.15), 0, w / 2 - 0.15]) {
+      parts.push(H.box(0.12, pY, 0.12, cream, { x: px, y: pY / 2, z: fz + 1.22 }));
+      for (const sx of [-1, 1]) if (Math.abs(px + sx * 0.35) < w / 2) parts.push(H.box(0.42, 0.07, 0.07, cream, { x: px + sx * 0.2, y: pY - 0.3, z: fz + 1.22, rz: sx * 45 }));
+    }
+    if (i % 3 === 0) parts.push(H.cyl(0.26, 0.26, 0.62, H.mix('#8a5a38', th.shade, 0.25), { x: w / 2 - 0.5, y: 0.47, z: fz + 0.55 }), H.cyl(0.27, 0.27, 0.05, '#3d2a28', { x: w / 2 - 0.5, y: 0.62, z: fz + 0.55 }));
+    if (i % 2 === 1) parts.push(H.box(2, 0.08, 0.08, wood, { x: -w / 4, y: 0.9, z: fz + 1.8 }), H.box(0.1, 0.9, 0.1, wood, { x: -w / 4 - 0.9, y: 0.45, z: fz + 1.8 }), H.box(0.1, 0.9, 0.1, wood, { x: -w / 4 + 0.9, y: 0.45, z: fz + 1.8 }));
+    return H.grp(parts, { x, z, ry });
   };
+  for (let i = 0; i < p.houses; i++) g.add(house((i - (p.houses - 1) / 2) * 5.2 + 2.6, -58, 0, i + 1, p.blur * 2));
   for (let i = 0; i < p.houses; i++) g.add(house((i - (p.houses - 1) / 2) * 5.2, -40, 0, i + 3));
   for (let i = 0; i < 6; i++) g.add(house(-7.6, -3 - i * 5.4, 90, i), house(7.6, -3 - i * 5.4, -90, i + 1));
+  // mesas y cielo
   [[-32, 9, 14], [-12, 5, 9], [16, 7, 11], [36, 12, 15]].forEach(([x, h, w]) => g.add(H.cyl(w * 0.34, w * 0.5, h, H.mix(th.mesa, th.sky[1], 0.25), { x, y: h / 2, z: -78, out: 0 })));
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = s * 4.6, z = -3 - i * 8; g.add(H.cyl(0.07, 0.09, 4.2, '#3d2a28', { x, z, y: 2.1 }), H.sph(0.2, p.look === 'night' || p.look === 'sunset' ? '#ffc46a' : '#e8e0c8', { x, z, y: 4.3, basic: true })); }
-  for (let i = 0; i < 3; i++) g.add(H.rod([-7, 8.5 - i * 0.5, -6 - i * 7], [7, 6.6 - i * 0.4, -10 - i * 7], 0.012, '#2a2030', { out: 0 }));
   if (p.look !== 'night') for (let i = 0; i < 4; i++) { const x = -22 + i * 14 + rnd() * 4, y = 13 + rnd() * 6; for (const [dx, dy, r] of [[0, 0, 1.6], [1.8, 0.5, 2.1], [3.8, 0, 1.4]]) g.add(H.sph(r, th.cloud, { x: x + dx, y: y + dy, z: -70, sy: 0.75, out: 0, basic: true })); }
   else for (let i = 0; i < 50; i++) g.add(H.sph(0.09, '#cdd6ff', { x: (rnd() - 0.5) * 90, y: 8 + rnd() * 30, z: -75, out: 0, basic: true }));
+  // farolas con halo
+  const glow = glowTex(T, '#ffd27a');
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+    const x = s * 4.0, z = -3 - i * 8;
+    g.add(H.cyl(0.07, 0.09, 4.2, '#3d2a28', { x, z, y: 2.1 }), H.sph(0.2, lit ? '#ffc46a' : '#f3e6c4', { x, z, y: 4.3, basic: true }), H.cone(0.24, 0.18, '#2a2030', { x, z, y: 4.55 }));
+    const halo = H.pln(1.6, 1.6, '#ffffff', { x, z: z + 0.05, y: 4.3, basic: true, mat: { map: glow, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: lit ? 1 : 0.35 } });
+    halo.userData.noink = true; g.add(halo);
+  }
+  for (let i = 0; i < 3; i++) g.add(H.rod([-7, 8.5 - i * 0.5, -6 - i * 7], [7, 6.6 - i * 0.4, -10 - i * 7], 0.012, '#2a2030', { out: 0 }));
+  // hierba seca nítida en los bordes de la calle
+  const tuftSharp = tuftTex(T, 0);
+  for (let i = 0; i < 24; i++) { const sx = rnd() > 0.5 ? 1 : -1, s = 0.25 + rnd() * 0.3, m = H.pln(s, s, th.tint, { x: sx * (3.1 + rnd() * 1.1), z: 4 - rnd() * 30, y: s * 0.45, mat: { map: tuftSharp, alphaTest: 0.5 } }); m.userData.noink = true; g.add(m); }
+  // motas de polvo en el aire
+  for (let i = 0; i < 40; i++) g.add(H.sph(0.012 + rnd() * 0.02, lit ? '#ffe2b0' : '#fff6e0', { x: (rnd() - 0.5) * 8, y: 0.3 + rnd() * 3, z: 3 - rnd() * 20, out: 0, basic: true, mat: { transparent: true, opacity: 0.5, depthWrite: false } }));
   if (p.fg) { const tex = tuftTex(T); for (const [x, z, s] of [[-2.3, 2.6, 1.1], [2.4, 2.2, 0.9], [-3.1, 0.5, 1.2], [3.2, -0.5, 1]]) { const m = H.pln(s, s, th.tint, { x, z, y: s * 0.45, mat: { map: tex, transparent: true, depthWrite: false } }); m.userData.noink = true; g.add(m); } }
   return g;
 }, { opts: { look: ['day', 'blue', 'sunset', 'night', 'golden'] } });

@@ -12,13 +12,17 @@ export class Post {
     const lin = 'float lin(float d){ float z = d*2.0-1.0; return 2.0*cNear*cFar/(cFar+cNear - z*(cFar-cNear)); }';
     const common = { depthTest: false, depthWrite: false };
     this.inkMat = new T.ShaderMaterial({ ...common, vertexShader: vs,
-      uniforms: { tC: { value: null }, tN: { value: null }, tD: { value: null }, res: { value: new T.Vector2(W, H) }, cNear: { value: 0.1 }, cFar: { value: 400 }, fogFar: { value: 300 }, hs: { value: 1 }, ink: { value: new T.Color('#030303') } },
+      uniforms: { tC: { value: null }, tN: { value: null }, tD: { value: null }, res: { value: new T.Vector2(W, H) }, cNear: { value: 0.1 }, cFar: { value: 400 }, fogFar: { value: 300 }, hs: { value: 1 }, ink: { value: new T.Color('#241726') } },
       fragmentShader: `uniform sampler2D tC; uniform sampler2D tN; uniform sampler2D tD; uniform vec2 res; uniform float cNear; uniform float cFar; uniform float fogFar; uniform float hs; uniform vec3 ink; varying vec2 vUv;
         ${lin}
         float Z(vec2 uv){ float d = texture2D(tD, uv).r; return d >= 0.99999 ? cFar : lin(d); }
+        float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+          return mix(mix(h21(i), h21(i+vec2(1.0,0.0)), f.x), mix(h21(i+vec2(0.0,1.0)), h21(i+vec2(1.0,1.0)), f.x), f.y); }
         void main(){
           vec4 c = texture2D(tC, vUv); vec4 n0 = texture2D(tN, vUv); float z0 = Z(vUv);
-          float w = mix(5.1, 3.3, smoothstep(6.0, 90.0, z0)) * hs * 0.5; vec2 px = vec2(w) / res;
+          float jit = 0.72 + 0.56 * vn(gl_FragCoord.xy / (22.0 * hs));
+          float w = mix(6.0, 3.0, smoothstep(6.0, 90.0, z0)) * hs * 0.5 * jit; vec2 px = vec2(w) / res;
           float edge = 0.0;
           if (n0.a > 0.5) {
             for (int k = 0; k < 2; k++) {
@@ -40,15 +44,15 @@ export class Post {
       uniforms: { tI: { value: null }, tD: { value: null }, res: { value: new T.Vector2(W, H) }, cNear: { value: 0.1 }, cFar: { value: 400 }, hs: { value: 1 }, cInf: { value: 0 }, focus: { value: 5 }, sat: { value: 1.08 } },
       fragmentShader: `uniform sampler2D tI; uniform sampler2D tD; uniform vec2 res; uniform float cNear; uniform float cFar; uniform float hs; uniform float cInf; uniform float focus; uniform float sat; varying vec2 vUv;
         ${lin}
-        float coc(vec2 uv){ float d = texture2D(tD, uv).r; float z = d >= 0.99999 ? cFar : lin(d); return clamp(cInf * abs(1.0 - focus / z), 0.0, 1.6*cInf) * hs; }
+        float coc(vec2 uv){ float d = texture2D(tD, uv).r; float z = d >= 0.99999 ? cFar : lin(d); return clamp(cInf * abs(1.0 - focus / z), 0.0, 2.4*cInf) * hs; }
         vec3 neutral(vec3 c){ float x = min(c.r, min(c.g, c.b)); float off = x < 0.08 ? x - 6.25*x*x : 0.04; c -= off;
           float pk = max(c.r, max(c.g, c.b)); const float sc = 0.76; if (pk < sc) return c; const float d = 1.0 - sc;
           float np = 1.0 - d*d/(pk + d - sc); c *= np/pk; float g = 1.0 - 1.0/(0.15*(pk-np)+1.0); return mix(c, vec3(np), g); }
         void main(){
           float c0 = coc(vUv); vec3 acc = texture2D(tI, vUv).rgb; float ws = 1.0;
           if (c0 > 0.6) {
-            for (int i = 0; i < 24; i++) {
-              float r = sqrt((float(i) + 0.5) / 24.0) * c0; float a = float(i) * 2.39996;
+            for (int i = 0; i < 40; i++) {
+              float r = sqrt((float(i) + 0.5) / 40.0) * c0; float a = float(i) * 2.39996;
               vec2 uv = vUv + vec2(cos(a), sin(a)) * r / res;
               float wg = clamp(coc(uv) / max(r, 1.0), 0.0, 1.0);
               acc += texture2D(tI, uv).rgb * wg; ws += wg;
@@ -99,8 +103,9 @@ export class Post {
     const iu = this.inkMat.uniforms; iu.tC.value = this.rtC.texture; iu.tN.value = this.rtN.texture; iu.tD.value = this.rtN.depthTexture;
     iu.cNear.value = cam.near; iu.cFar.value = cam.far; iu.fogFar.value = fx.fogFar ?? 300; iu.hs.value = hs;
     this.quad.material = this.inkMat; r.setRenderTarget(this.rtI); r.clear(true, true, true); r.render(this.qs, this.qc);
+    const foc = Math.max(0.5, fx.focus || 5), boost = 1 + 1.5 * (1 - Math.min(1, Math.max(0, (foc - 3) / 12)));
     const fu = this.finMat.uniforms; fu.tI.value = this.rtI.texture; fu.tD.value = this.rtN.depthTexture;
-    fu.cNear.value = cam.near; fu.cFar.value = cam.far; fu.hs.value = hs; fu.cInf.value = fx.dof || 0; fu.focus.value = Math.max(0.5, fx.focus || 5); fu.sat.value = fx.sat ?? 1.08;
+    fu.cNear.value = cam.near; fu.cFar.value = cam.far; fu.hs.value = hs; fu.cInf.value = (fx.dof || 0) * boost; fu.focus.value = foc; fu.sat.value = fx.sat ?? 1.08;
     this.quad.material = this.finMat; r.setRenderTarget(null); r.clear(true, true, true); r.render(this.qs, this.qc);
   }
 }
