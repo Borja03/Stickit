@@ -24,6 +24,9 @@ const wrap180 = (a) => ((((a + 180) % 360) + 360) % 360) - 180;
 const unwrap = (from, to) => from + wrap180(to - from);
 export const noise = (x) => Math.sin(x * 1.7) * 0.5 + Math.sin(x * 2.9 + 1) * 0.3 + Math.sin(x * 5.3 + 2) * 0.2;
 
+// Props que flotan, se sostienen o son FX: no llevan sombra de contacto automática.
+const NO_SHADOW = new Set(['label', 'bubble', 'emoji', 'question', 'exclaim', 'arrow', 'line', 'heart', 'star', 'cloud', 'balloon', 'halo', 'crown', 'bulb', 'rocket', 'megaphone', 'revolver', 'wanted', 'crowd', 'bars', 'pie', 'chart_line', 'coin', 'bill', 'key']);
+
 function lev(a, b) {
   const m = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
   for (let j = 1; j <= b.length; j++) m[0][j] = j;
@@ -102,6 +105,27 @@ class Entity {
     }
     this.inst = built && built.obj ? built : { obj: built };
     this.root.add(this.inst.obj);
+    this.shadow = null;
+    if (this.def.cat === 'prop' && !this.def.billboard && this.def.shadow !== false && !decl.hidden && (decl.pos?.[1] ?? 0) <= 0.05 && !NO_SHADOW.has(this.def.name)) {
+      // Sombra de contacto: se mide la huella del prop y se pega al suelo.
+      let w = 1, d = 1, cx = 0, cz = 0;
+      try {
+        if (T.Box3 && T.Vector3) {
+          const box = new T.Box3().setFromObject(this.inst.obj);
+          if (box && box.getSize && box.getCenter) {
+            const sz = box.getSize(new T.Vector3()), ct = box.getCenter(new T.Vector3());
+            if (Number.isFinite(sz.x) && Number.isFinite(sz.z)) {
+              // 1.42× la huella: el borde de la sombra asoma alrededor del prop (si no, queda tapada por su propia base).
+              w = Math.max(0.18, sz.x * 1.42); d = Math.max(0.18, sz.z * 1.42);
+              cx = ct.x || 0; cz = ct.z || 0;
+            }
+          }
+        }
+      } catch (_) { /* sin Box3: sombra por defecto */ }
+      this.shadow = eng.H.blob(w, d);
+      this.shadow.position.set(cx, 0.012, cz);
+      this.root.add(this.shadow);
+    }
     this.joints = this.inst.joints || {};
     this.ch = {};
     const init = { ...CORE, ...(this.def.chans || {}) };
@@ -145,6 +169,8 @@ class Entity {
     // jerarquía / adjuntos
     let cur = null;
     for (const a of this.atts) if (a.t <= t) cur = a;
+    // Un prop en la mano no proyecta sombra en el suelo: la sombra es hija del prop.
+    if (this.shadow) this.shadow.visible = !(cur && cur.to);
     let parent = this.parentDefault;
     if (cur && cur.to) {
       const host = eng.ents[cur.to];
@@ -156,6 +182,8 @@ class Entity {
     this.root.visible = vis > 0.001 && (this.parentDefault !== eng.world || !this._hiddenByHost);
     const px = this.isHud ? v.x * 540 : v.x, py = this.isHud ? v.y * 960 : v.y + v.ay;
     this.root.position.set(px, this.isHud ? py + v.ay * 960 : py, v.z);
+    // La sombra de contacto se queda en el suelo aunque el prop suba (jump/bob) o se coloque en y.
+    if (this.shadow) this.shadow.position.y = 0.012 - (v.y + v.ay);
     this.root.rotation.set(rad(v.rx), rad(v.ry), rad(v.rz));
     const s = v.s * vis;
     this.root.scale.set(s * v.sx, s * v.sy, s * v.sx);

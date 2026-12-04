@@ -74,6 +74,10 @@ export const OUTFITS = ['none', 'fringe', 'sheriff', 'tshirt', 'suit', 'dress', 
 
 const POSE_KEYS = Object.keys(BASE);
 const emoteKeys = ['smile', 'mouth', 'mw', 'brA', 'brY', 'brL', 'eye', 'eyeL', 'eyeX', 'eyeY', 'blush', 'pupil', 'lid', 'teeth', 'tongue', 'sweat', 'worry'];
+// Orden de llegada al cambiar de pose: primero el apoyo (cadera/piernas), luego
+// el torso, después los brazos y por último la cabeza. Crea un pequeño "overlap"
+// que evita que todo el cuerpo se mueva como un bloque rígido.
+const POSE_ORDER = ['lean', 'twist', 'sway', 'hpL', 'hpR', 'knL', 'knR', 'shL', 'shR', 'fwL', 'fwR', 'elL', 'elR', 'hRx', 'hRy', 'hRz'];
 
 function wordMouth(ws, t) {
   for (const w of ws) {
@@ -367,14 +371,26 @@ function apply(inst, v, L, t, ent) {
         break;
       }
       case 'walk': {
-        const cyc = a.cycles ?? 2, run = !!a.run, phase = 2 * Math.PI * cyc * (l.lt / Math.max(l.dur, 1e-3));
-        const A = (run ? 50 : 28) * l.env, s = Math.sin(phase);
+        const cyc = a.cycles ?? 2, run = !!a.run;
+        const phase = 2 * Math.PI * cyc * (l.lt / Math.max(l.dur, 1e-3));
+        const s = Math.sin(phase), cph = Math.cos(phase), stride = a.stride ?? 1;
+        const A = (run ? 52 : 30) * stride * l.env;
+        // Piernas: la cadera alterna y la rodilla se dobla solo en el aire.
+        // El exponente 1.4 hace el apoyo más seco y el paso más elástico.
         add('hpL', A * s); add('hpR', -A * s);
-        add('knL', (run ? 70 : 38) * l.env * Math.max(0, Math.sin(phase + 1.2))); add('knR', (run ? 70 : 38) * l.env * Math.max(0, Math.sin(phase + Math.PI + 1.2)));
-        add('fwL', -A * 1.1 * s * (run ? 1.2 : 1)); add('fwR', A * 1.1 * s * (run ? 1.2 : 1));
-        if (run) { add('elL', 70 * l.env); add('elR', 70 * l.env); add('lean', 12 * l.env); }
-        add('sway', 4 * s * l.env);
-        extra.bounce = (extra.bounce || 0) + Math.abs(Math.cos(phase)) * (run ? 0.1 : 0.04) * l.env;
+        add('knL', (run ? 78 : 44) * l.env * Math.max(0, Math.sin(phase + 1.15)) ** 1.4);
+        add('knR', (run ? 78 : 44) * l.env * Math.max(0, Math.sin(phase + Math.PI + 1.15)) ** 1.4);
+        // Brazos en oposición; al correr el codo va más cerrado y el hombro
+        // se abre un poco para que las manos no se crucen con la cara.
+        const armA = (run ? 52 : 26) * stride * l.env;
+        add('fwL', -armA * s); add('fwR', armA * s);
+        if (run) { add('elL', 62 * l.env); add('elR', 62 * l.env); add('shL', 6 * l.env); add('shR', 6 * l.env); add('lean', 12 * l.env); }
+        // Cadera/hombros en contrafase, cabeza con retardo y rebote a 2x.
+        add('twist', (run ? 9 : 5) * s * l.env);
+        add('sway', (run ? 5 : 3.5) * s * l.env);
+        add('hRz', (run ? 2.5 : 1.5) * s * l.env);
+        add('hRx', (run ? 3 : 1.6) * Math.sin(phase * 2) * l.env);
+        extra.bounce = (extra.bounce || 0) + Math.abs(cph) * (run ? 0.12 : 0.05) * l.env;
         break;
       }
       case 'wave': add('shR', 150 * l.env - 8 * l.env); add('elR', 20 * l.env + Math.sin(ph(a.hz ?? 3)) * 35 * l.env); add('fwR', 0); add('shR', Math.sin(ph(a.hz ?? 3)) * 10 * l.env); break;
@@ -471,7 +487,15 @@ const DEF = {
       if (!P) return c.err(`pose "${pn}" no existe.${''} Poses: ${Object.keys(POSES).join('|')}`);
       const target = { ...BASE, ...Object.fromEntries(emoteKeys.map((k) => [k, c.get(k)])), ...P };
       // las poses no pisan la cara si no la definen (la cara la controla emote)
-      for (const k of POSE_KEYS) { if (emoteKeys.includes(k) && P[k] === undefined) continue; c.tw(k, target[k]); }
+      // Llegada escalonada: el cuerpo arranca antes que brazos y cabeza.
+      const base = Math.max(0.16, c.d * 0.82);
+      for (const k of POSE_KEYS) {
+        if (emoteKeys.includes(k) && P[k] === undefined) continue;
+        const i = POSE_ORDER.indexOf(k);
+        const delay = i < 0 ? 0 : Math.min(0.10, i * 0.007);
+        const limb = /^(sh|fw|el)/.test(k);
+        c.tw(k, target[k], base + delay, limb ? EASE.back : EASE.out);
+      }
     },
     emote(c, a) {
       const en = a.name || a.emote || 'neutral';
@@ -503,7 +527,24 @@ const DEF = {
       return dur;
     },
     run(c, a) { return ACT.walk(c, { ...a, run: true }); },
-    jump(c, a) { c.layer('arc', { h: a.h ?? 0.9 }, c.has ? c.d : 0.6); c.layer('jump', {}, c.has ? c.d : 0.6); },
+    jump(c, a) {
+      const d = c.has ? c.d : 0.6, h = a.h ?? 0.9;
+      const pre = Math.min(0.14, d * 0.22), air = Math.max(0.18, d - pre);
+      // Anticipación: se agacha antes de despegar.
+      c.tw('sy', 0.88, pre * 0.7, EASE.out);
+      c.tw('sx', 1.08, pre * 0.7, EASE.out);
+      // Despegue: estirón.
+      c.tw('sy', 1.10, 0.10, EASE.out, c.t + pre);
+      c.tw('sx', 0.94, 0.10, EASE.out, c.t + pre);
+      // Vuelo (empieza tras la anticipación).
+      c.layer('arc', { h }, air, c.t + pre);
+      c.layer('jump', {}, air, c.t + pre);
+      // Aterrizaje: squash y recuperación con rebote.
+      c.tw('sy', 0.86, 0.08, EASE.in, c.t + d);
+      c.tw('sx', 1.10, 0.08, EASE.in, c.t + d);
+      c.tw('sy', 1, 0.20, EASE.back, c.t + d + 0.08);
+      c.tw('sx', 1, 0.20, EASE.back, c.t + d + 0.08);
+    },
     wave(c, a) { c.layer('wave', { hz: a.hz }, c.has ? c.d : 1.5); },
     nod(c, a) { c.layer('nod', a, c.has ? c.d : 0.8); },
     nope(c, a) { c.layer('nope', a, c.has ? c.d : 0.9); },
@@ -534,7 +575,7 @@ const DEF = {
   },
   doc: {
     lists: { 'pose.name': Object.keys(POSES), 'emote.name': Object.keys(EMOTES), 'dance.style': ['bounce', 'disco', 'robot', 'floss'] },
-    note: 'Cara: emote{name}. Cuerpo: pose{name}. Habla: talk{until:"@palabra>"} (boca sincronizada). Mueve: walk/run{to}, jump, wave, point(pose point) / pointAt{at}, look{at}, nod, nope, clap, laugh, cry, dance{style:bounce|disco|robot|floss}, tremble, reset. Sostener cosas: [t,"objeto.attach",{to:"id",joint:"handR"}]. Joints: head handL handR footL footR chest back top hip',
+    note: 'Cara: emote{name}. Cuerpo: pose{name}. Habla: talk{until:"@palabra>"} (boca sincronizada). Mueve: walk/run{to,stride,run}, jump{h}, wave, point(pose point) / pointAt{at}, look{at}, nod, nope, clap, laugh, cry, dance{style:bounce|disco|robot|floss}, tremble, reset. Sostener cosas: [t,"objeto.attach",{to:"id",joint:"handR"}]. Joints: head handL handR footL footR chest back top hip',
   },
 };
 register('char', 'bean', DEF);

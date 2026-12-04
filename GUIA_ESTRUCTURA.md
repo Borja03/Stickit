@@ -84,7 +84,7 @@ index.html
 | `engine/core.js` | 35 KB | **Corazón**: registro de kits, Entity, canales, acciones genéricas, cámara, fx, bucle | Solo para cambios de motor (cámara, canales, acciones globales) |
 | `engine/post.js` | 8 KB | Postproceso: **tinta**, **DOF**, tone map + saturación | Estilo de contorno y desenfoque |
 | `engine/lights.js` | 3,5 KB | **LOOKS** (`day`, `golden`), cielo con degradado y disco solar, sol relativo a cámara | Paletas de luz/cielo globales |
-| `engine/helpers.js` | 5,7 KB | Primitivas `H.*` (box, sph, cyl, star, heart, label…) con contorno automático | Añadir primitivas para props |
+| `engine/helpers.js` | 5,7 KB | Primitivas `H.*` (box, rbox, sph, cyl, star, heart, label, blob…) con contorno automático | Añadir primitivas para props |
 | `engine/textures.js` | 2,8 KB | `textTex()` (texto → canvas) y `gradTex()` (cielos) | Tipografía de carteles/subtítulos |
 | `engine/words.js` | 4,6 KB | Parsea transcript, frases, anclas `@palabra`, guion compacto | Formato de guion/tiempos |
 | `engine/subs.js` | 4,1 KB | Subtítulos karaoke/pop/plain (desactivados por defecto) | Estilo de subtítulos |
@@ -292,6 +292,9 @@ Si haces un personaje más cabezón, toca `U.HH` (cabeza) y `U.HW`. Si lo haces 
 - **Poses vs emotes:** `pose` no pisa la cara si la pose no define canales de cara (ver `actions.pose`, ≈L468). Así puedes combinar `pose:"proud"` + `emote:"malice"`.
 - **Capas animadas** (en `apply`, ≈L360-399): `talk`, `walk`, `wave`, `nod`, `nope`, `clap`, `laugh`, `cry`, `dance` (`bounce|disco|robot|floss`), `jump`, `tremble`.
 - **Acciones** (≈L467): `pose`, `emote`, `talk`, `walk`, `run`, `jump`, `wave`, `nod`, `nope`, `clap`, `laugh`, `cry`, `dance`, `tremble`, `look`, `pointAt`, `reset`.
+- **Timing de poses:** `pose()` llega escalonada (cadera → torso → brazos → cabeza) y los brazos usan `EASE.back` para tener un pequeño overshoot. Evita que el cuerpo entero se mueva como un bloque.
+- **Caminar/correr:** `walk` usa cadera alterna, rodilla solo en el aire, brazos en oposición, `twist` de cadera, cabeza con retardo y rebote a 2×. `stride` (0.5–1.5) alarga o acorta el paso; `run:true` inclina el torso y cierra los codos.
+- **Salto:** `jump{h}` tiene anticipación (se agacha), estirón al despegar, vuelo y aterrizaje con squash + recuperación.
 - **Boca sincronizada:** `wordMouth()` (≈L78) usa las palabras del guion dentro de la capa `talk`.
 - **Parpadeo:** `blinkClosed()` (≈L109), determinista por id, cada 0,5–2,3 s, 4 frames.
 
@@ -461,6 +464,9 @@ P('nombre', 'descripción para la IA', { color: '#ff0000', size: 1 }, (H, p) => 
 - **Base en `y=0`** (convención del proyecto).
 - Devuelve `{ obj, joints? }` o directamente un `Object3D`.
 - `H.*` ya añade contorno automático (`hulls`) salvo `out:0`.
+- **Acabado:** `H.rbox(w,h,d,c,{r})` hace cajas con esquinas redondeadas y bisel; `H.woodTex(color, seed)` devuelve una textura de veta para `mat:{map:...}`; `H.blob(w,d)` es una sombra de contacto suave.
+- **Sombra automática:** todo prop con base en `y=0` recibe una sombra de contacto (tamaño = huella × 1.42). Para quitarla, `shadow:false` en el `P(...)` o añade el nombre a `NO_SHADOW` en `engine/core.js`. Los props que flotan o se sostienen ya están excluidos, y si el prop se adjunta a una mano (`attach`) la sombra se oculta sola.
+- **Idle:** `flag` ondea, `balloon` flota, `tree` balancea la copa y `bulb` pulsa; usan `phase(id)` para no ir sincronizados.
 - Si el prop tiene estado animable, añade `chans`, `actions` y `update` (ver `clock`, `door`, `scale`, `bars`, `pie`, `chart_line`).
 - Si es un texto, usa `TXT()` + `swap` (ver `label`, `bubble`, `sign`, `wanted`).
 - `billboard:true` para textos que miran a cámara.
@@ -757,6 +763,9 @@ El prompt se guarda en `localStorage` (`sk_kitgen`) para no perder la descripci�
 |---|---|
 | `node tests/run.mjs` | Smoke test por defecto (`examples/scene_dios.json`): issues + barrido 30 fps buscando NaN |
 | `node tests/run.mjs examples/scene_bean.json examples/transcript.json` | Prueba `char.bean` + `env.town`; el stub ya soporta texturas con `repeat`/`offset`, así que este ejemplo también da 0 issues |
+| `node tests/anim.mjs` | Poses escalonadas, ciclo de caminar/correr y squash del salto (`examples/scene_anim.json`) |
+| `node tests/props.mjs` | Sombras de contacto, cajas redondeadas, veta de madera e idle (`examples/scene_props.json`) |
+| `node tests/envs.mjs` | Varios `env` en una escena y cambio de atmósfera con `cam.env` |
 | `node tests/poses.mjs` / `motion.mjs` / `solve.mjs` | Pruebas específicas de poses/movimiento/anclas |
 | `node tools/make_prompt.mjs examples/transcript.json notas.txt` | Genera el prompt sin abrir el navegador |
 | `node tools/preview_cards.mjs cards.png` | Hoja de personajes (requiere `npm i canvas`) |

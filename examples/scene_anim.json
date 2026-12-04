@@ -1,0 +1,19 @@
+{
+  "meta": { "look": "day", "duration": 7 },
+  "ents": {
+    "fondo": { "kit": "env.field", "theme": "day", "trees": 4, "clouds": 2 },
+    "pepe": { "kit": "char.bean", "pos": [0, 0, 0], "ry": 0, "shirt": "#4da3ff" }
+  },
+  "timeline": [
+    [0, "cam.shot", { "size": "wide", "on": "pepe" }],
+    [0.4, "cam.follow", { "on": "pepe", "lag": 0.12 }],
+    [0, "pepe.pose", { "name": "relaxed", "d": 0.5 }],
+    [0.8, "pepe.walk", { "to": [1.2, 0, 0], "d": 1.2 }],
+    [2.0, "pepe.jump", { "h": 1.0, "d": 0.7 }],
+    [2.9, "pepe.pose", { "name": "cheer", "d": 0.4 }],
+    [3.4, "pepe.wave", { "d": 1.2 }],
+    [4.6, "pepe.walk", { "to": [-1.2, 0, 0], "run": true, "stride": 1.1, "d": 1.0 }],
+    [5.8, "pepe.pose", { "name": "proud", "d": 0.5 }],
+    [6.6, "cam.unfollow", {}]
+  ]
+}

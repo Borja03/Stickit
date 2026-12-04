@@ -46,7 +46,7 @@ register('prop','nombre',{
   actions:{ abrir(c,a){ c.tw('abre', a.to??1); } }, dd:{abrir:0.5}
 });
 H (todo con outline automático; opciones {x,y,z,rx,ry,rz (grados),s,sx,sy,sz,out:0 sin contorno}):
-H.box(w,h,d,col,o) sph(r,col,o) cyl(rtop,rbot,h,col,o) cone(r,h,col,o) cap(r,len,col,o) tor(r,tubo,col,{arc:grados}) pln(w,h,col,o) circle(r,col,o) poly([[x,y]..],profundidad,col,o) star(n,rExt,rInt,prof,col,o) heart(s,prof,col,o) arrow(largo,ancho,prof,col,o) rod([x,y,z],[x,y,z],radio,col,o) grp([hijos],o) label(texto,{w,size,color,bg}) · utilidades H.mix(c1,c2,u) H.rng(seed) H.rad(deg). Base del objeto en y=0.
+H.box(w,h,d,col,o) rbox(w,h,d,col,{...o,r}) sph(r,col,o) cyl(rtop,rbot,h,col,o) cone(r,h,col,o) cap(r,len,col,o) tor(r,tubo,col,{arc:grados}) pln(w,h,col,o) circle(r,col,o) poly([[x,y]..],profundidad,col,o) star(n,rExt,rInt,prof,col,o) heart(s,prof,col,o) arrow(largo,ancho,prof,col,o) rod([x,y,z],[x,y,z],radio,col,o) grp([hijos],o) label(texto,{w,size,color,bg}) blob(w,d) → sombra de contacto · utilidades H.mix(c1,c2,u) H.rng(seed) H.rad(deg) H.woodTex(color,seed) → veta para mat:{map:...}. Base del objeto en y=0.
 c (en acciones): c.t inicio, c.d duración, c.has (¿d dado?), c.tw(canal,valor,dur?,ease?), c.set(canal,valor), c.layer(nombre,args,dur), c.get(canal), c.words(t0,t1), c.err(msg). Todo debe ser determinista: función pura de t (sin Math.random ni Date).
 Los canales genéricos (x,y,z,rx,ry,rz,s,sx,sy,op,vis,ay) ya existen en todo kit.
 

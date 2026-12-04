@@ -60,6 +60,48 @@ export function textTex(text, o = {}) {
   return res;
 }
 
+const woodCache = new Map();
+
+/** Veta de madera procedural (se repite). `seed` cambia el dibujo, `color` el tono base. */
+export function woodTex(color = '#9c6b3f', seed = 1, rep = 2) {
+  const key = `${color}|${seed}|${rep}`;
+  if (woodCache.has(key)) return woodCache.get(key);
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = color;
+  g.fillRect(0, 0, 128, 128);
+  let s = (seed * 2654435761) >>> 0;
+  const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  // vetas horizontales onduladas
+  for (let i = 0; i < 26; i++) {
+    const y = rnd() * 128, amp = 1.5 + rnd() * 3, ph = rnd() * 6.283;
+    g.strokeStyle = `rgba(48, 26, 10, ${0.05 + rnd() * 0.13})`;
+    g.lineWidth = 0.5 + rnd() * 1.6;
+    g.beginPath();
+    for (let x = 0; x <= 128; x += 8) {
+      const yy = y + Math.sin((x / 128) * Math.PI * 2 + ph) * amp;
+      if (x) g.lineTo(x, yy); else g.moveTo(x, yy);
+    }
+    g.stroke();
+  }
+  // nudos
+  for (let i = 0; i < 3; i++) {
+    const x = rnd() * 128, y = rnd() * 128, r = 2 + rnd() * 4;
+    g.strokeStyle = 'rgba(48, 26, 10, 0.22)';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.ellipse?.(x, y, r, r * 0.55, 0, 0, Math.PI * 2);
+    g.stroke();
+  }
+  const tex = new T.CanvasTexture(c);
+  if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+  if (T.RepeatWrapping !== undefined) tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.repeat?.set?.(rep, rep);
+  woodCache.set(key, tex);
+  return tex;
+}
+
 /** Textura de degradado vertical (cielos). */
 export function gradTex(stops) {
   const c = document.createElement('canvas');

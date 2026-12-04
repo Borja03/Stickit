@@ -1,0 +1,24 @@
+{
+  "meta": { "look": "day", "duration": 6 },
+  "ents": {
+    "fondo": { "kit": "env.void", "bg": "#eef3f8", "floor": "#e3e9f0" },
+    "mesa": { "kit": "prop.desk", "pos": [0, 0, -0.6] },
+    "silla": { "kit": "prop.chair", "pos": [0, 0, -1.7], "ry": 180 },
+    "regalo": { "kit": "prop.gift", "pos": [1.35, 0, 0.4] },
+    "globo": { "kit": "prop.balloon", "pos": [-1.35, 0, 0.4], "color": "#ff5a8a" },
+    "arbol": { "kit": "prop.tree", "pos": [2.1, 0, -1.4], "h": 1.9 },
+    "bandera": { "kit": "prop.flag", "pos": [-2.1, 0, -1.4] },
+    "reloj": { "kit": "prop.clock", "pos": [-1.3, 1.7, -1.6] },
+    "pepe": { "kit": "char.bean", "pos": [0, 0, 1.0], "shirt": "#4da3ff" }
+  },
+  "timeline": [
+    [0, "cam.shot", { "size": "vwide", "on": "mesa" }],
+    [0, "pepe.pose", { "name": "relaxed", "d": 0.4 }],
+    [0.6, "pepe.emote", { "name": "happy" }],
+    [1.4, "regalo.pop", { "d": 0.5 }],
+    [2.2, "regalo.bob", { "amp": 0.3, "hz": 0.8, "d": 2.6 }],
+    [2.6, "globo.bob", { "amp": 0.2, "hz": 0.6, "d": 2.4 }],
+    [3.2, "pepe.wave", { "d": 1.1 }],
+    [5.0, "regalo.attach", { "to": "pepe", "joint": "handR", "off": [0, 0.06, 0] }]
+  ]
+}

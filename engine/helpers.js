@@ -1,5 +1,5 @@
 // helpers.js — primitivas "H" para construir props/personajes con muy poco código (también las usa la IA al crear kits nuevos).
-import { textTex, gradTex } from './textures.js';
+import { textTex, gradTex, woodTex } from './textures.js';
 
 export function makeH(T) {
   const H = { T, ink: 0x14141c, th: 0.035 };
@@ -44,6 +44,41 @@ export function makeH(T) {
   };
   H.sph = (r, c, o = {}) => solid((e) => new T.SphereGeometry(r + e, 20, 14), c, o, r);
   H.box = (w, h, d, c, o = {}) => solid((e) => new T.BoxGeometry(w + 2 * e, h + 2 * e, d + 2 * e), c, o, Math.min(w, h, d) / 2);
+
+  /**
+   * Caja con esquinas redondeadas y bisel suave (silueta más "cartoon" que BoxGeometry).
+   * `r` = radio de esquina (por defecto 12 % del lado menor). Acepta las mismas opciones que H.box.
+   */
+  H.rbox = (w, h, d, c, o = {}) => {
+    const rMax = Math.min(w, h, d) / 2 - 1e-3;
+    const r = Math.max(0, Math.min(o.r ?? Math.min(w, h, d) * 0.12, rMax));
+    const mk = (e) => {
+      const hw = w / 2 + e, hh = h / 2 + e, hd = d / 2 + e;
+      const rr = Math.max(1e-3, Math.min(r + e, hw - 1e-3, hh - 1e-3));
+      const pts = [];
+      const seg = 3;
+      const corner = (cx, cy, a0) => {
+        for (let i = 0; i <= seg; i++) {
+          const a = a0 + (i / seg) * (Math.PI / 2);
+          pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+        }
+      };
+      corner(hw - rr, hh - rr, 0);
+      corner(-hw + rr, hh - rr, Math.PI / 2);
+      corner(-hw + rr, -hh + rr, Math.PI);
+      corner(hw - rr, -hh + rr, Math.PI * 1.5);
+      const sh = new T.Shape();
+      pts.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y)));
+      const bev = Math.min(Math.max(r * 0.4, 0.008), hd * 0.5, 0.04 + e);
+      const geo = new T.ExtrudeGeometry(sh, {
+        depth: Math.max(0.001, d + 2 * e - 2 * bev),
+        bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, steps: 1,
+      });
+      geo.translate(0, 0, -(d + 2 * e) / 2);
+      return geo;
+    };
+    return solid(mk, c, o, Math.min(w, h, d) / 2);
+  };
   H.cyl = (rt, rb, h, c, o = {}) => solid((e) => new T.CylinderGeometry(rt + e, rb + e, h + 2 * e, 18), c, o, Math.min(Math.max(rt, rb), h / 2));
   H.cone = (r, h, c, o = {}) => solid((e) => new T.ConeGeometry(r + e, h + 2 * e, 18), c, o, Math.min(r, h / 2));
   H.cap = (r, len, c, o = {}) => solid((e) => new T.CapsuleGeometry(r + e, len, 4, 12), c, o, r);
@@ -111,6 +146,39 @@ export function makeH(T) {
     m.userData.noink = true;
     return put(m, o);
   };
+
+  /** Sombra de contacto suave (disco con degradado radial). No recibe tinta ni entra en el pase de profundidad. */
+  let blobTex = null;
+  H.blob = (w = 1, d = 1, o = {}) => {
+    if (!blobTex) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d');
+      const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+      gr.addColorStop(0, 'rgba(255,255,255,0.95)');
+      gr.addColorStop(0.5, 'rgba(255,255,255,0.55)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 128, 128);
+      blobTex = new T.CanvasTexture(c);
+      if (T.SRGBColorSpace) blobTex.colorSpace = T.SRGBColorSpace;
+    }
+    const m = new T.Mesh(
+      new T.PlaneGeometry(Math.max(0.05, w), Math.max(0.05, d)),
+      new T.MeshBasicMaterial({
+        map: blobTex, color: o.color ?? 0x000000, transparent: true,
+        opacity: o.opacity ?? 0.36, depthWrite: false, side: T.DoubleSide,
+      }),
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = o.y ?? 0.012;
+    m.renderOrder = 2;
+    m.userData.noink = true;
+    m.userData.nodepth = true;
+    return m;
+  };
+
+  H.woodTex = woodTex;
 
   H.gradTex = gradTex;
   H.col = (c) => new T.Color(c);

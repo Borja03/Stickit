@@ -324,10 +324,10 @@ let genKind = 'env';
 const slugId = (s, fallback) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 36) || fallback;
 
 const H_DOC = [
-  '- H.sph(r, color, o) · H.box(w,h,d,color,o) · H.cyl(rArriba,rAbajo,h,color,o) · H.cone(r,h,color,o) · H.cap(r,len,color,o) · H.tor(r,tube,color,o)',
+  '- H.sph(r, color, o) · H.box(w,h,d,color,o) · H.rbox(w,h,d,color,{...o,r}) → caja de esquinas redondeadas · H.cyl(rArriba,rAbajo,h,color,o) · H.cone(r,h,color,o) · H.cap(r,len,color,o) · H.tor(r,tube,color,o)',
   '- H.pln(w,h,color,o) · H.circle(r,color,o) · H.poly(puntos,depth,color,o) · H.star(n,rExterior,rInterior,depth,color,o) · H.heart(tam,depth,color,o) · H.arrow(len,ancho,depth,color,o) · H.rod([x,y,z],[x,y,z],r,color,o)',
-  '- H.grp([hijos], o) · H.label(texto, o) → cartel de texto plano (w,size,color,stroke,sw,bg,border,maxW)',
-  '- H.mat(color,o) → material toon · H.basic(color,o) → material sin luz · H.T === THREE',
+  '- H.grp([hijos], o) · H.label(texto, o) → cartel de texto plano (w,size,color,stroke,sw,bg,border,maxW) · H.blob(w,d) → sombra de contacto suave',
+  '- H.mat(color,o) → material toon · H.basic(color,o) → material sin luz · H.T === THREE · H.woodTex(color,semilla) → textura de veta para mat:{map:...}',
   '- H.gradTex([[0,"#color"],[1,"#color"]]) → degradado vertical · H.mix(a,b,u) · H.col(c) · H.rad(grados) · H.rng(semilla) → aleatorio determinista',
   '- o (opciones de colocación): x,y,z, rx,ry,rz (grados), s,sx,sy,sz, out (0 = sin contorno; >1 = más grueso), basic:true (sin luz), mat:{...} (opciones extra de material)',
 ].join('\n');
@@ -550,4 +550,4 @@ $('ta').value = store.get('sk_scene');
 $('sRes').value = '540';
 compile();
 if (!$('ta').value) $('msg').textContent = 'Carga una escena .json y tu transcript.json (o pulsa «Cargar ejemplo»).';
-window.sk = { eng, compile, REG };
+window.sk = { eng, compile, REG, seek, get time() { return t; }, get playing() { return playing; }, get prevEng() { return prevEng; } };
