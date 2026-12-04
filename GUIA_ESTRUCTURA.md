@@ -25,13 +25,14 @@ Tres ideas que explican todo el código:
 
 ---
 
-## 0.1 Atajo: los 3 cambios más pedidos
+## 0.1 Atajo: los cambios más pedidos
 
 | Quiero… | Ruta corta |
 |---|---|
 | **Recolorear/vestir** a un personaje | Escena JSON → `ents.<id>` → `color`, `skin`, `shirt`, `pants`, `hat`, `hair`, `glasses`, `outfit`… (tabla completa en 5.1). Sin tocar código. |
 | **Añadir un sombrero/pelo/pose/emote** | `kits/kit_bean.js` → array (`HATS`/`HAIRS`/`POSES`/`EMOTES`) + su `drawHat`/`drawHair`/acción. Recarga con Ctrl+F5. |
 | **Cambiar el personaje entero** | Copia `kits/kit_bean.js` → `kits/kit_mipj.js`, `register('char','mipj',DEF)` y añade el import en `studio.js` + tests/tools (receta en 5.5). |
+| **Cambiar de escenario a mitad de vídeo** | Varios `env` en zonas separadas (`pos`) + `cam.cut` a sus personajes; el motor activa el más cercano (receta en 6.6). |
 | **Ver los entornos/props ya modelados** | Pestaña **3D → Ver modelados**: visor 3D, ficha del kit y botón **Copiar uso**. |
 | **Escribir el prompt de un kit nuevo** | Pestaña **3D → Crear kit**: describe el entorno/prop, elige destino y copia el prompt para la IA. |
 
@@ -94,7 +95,7 @@ index.html
 | **`kits/kit_bean.js`** | **44 KB** | **Personaje** `char.bean` (alias `char.stick`) dibujado en tarjeta Canvas2D | Personajes: cara, cuerpo, ropa, poses, emotes |
 | **`kits/kit_env.js`** | **31 KB** | **Fondos** `env.*` + **HUD** `hud.*` | Fondos, cielos, paletas, pantalla |
 | **`kits/kit_props.js`** | **21 KB** | **Objetos** `prop.*` | Props, textos, gráficos, multitud |
-| `examples/` | — | `scene_dios.json`, `scene_bean.json`, `transcript.json` | Ejemplos / pruebas |
+| `examples/` | — | `scene_dios.json`, `scene_bean.json`, `scene_envs.json` (varios entornos), `transcript.json` | Ejemplos / pruebas |
 | `tests/` | — | Stub de THREE + barridos NaN | Verificar cambios sin navegador |
 | `tools/preview_cards.mjs` | 2,7 KB | Hoja de personajes a PNG (requiere `npm i canvas`) | Revisar el dibujo del personaje |
 | `tools/make_prompt.mjs` | 664 B | Genera el prompt desde terminal | Automatizar prompt |
@@ -362,7 +363,7 @@ env.*    ──► puede llamar setLook() y/o setBg() (manda sobre meta.look)
 | `env.space` | Espacio con estrellas y planeta | `planet` | ≈L209 |
 | `env.void` | Fondo liso con suelo-sombra | `bg`, `floor`, `grid` | ≈L215 |
 
-> Regla del proyecto: **un solo `env` por escena**. Si necesitas otra localización, haz un `cut` y cambia el `env` (o usa `env.void` + props).
+> **Varios entornos por escena:** cada `env` va en una zona distinta (`pos`), con sus personajes/props en esas mismas coordenadas. El motor activa el más cercano a lo que mira la cámara; también puedes fijarlo con `cam.env`. Detalles en **6.6**.
 
 ### 6.3 Cambiar el estilo visual de un fondo existente
 
@@ -414,6 +415,32 @@ Si quieres un degradado propio en vez de color plano, asigna `e.eng.scene.backgr
 - Los halos, la hierba y las tarjetas llevan `noink` para que la tinta no los contornee. Si añades planos decorativos, probablemente también quieras `noink`.
 - La niebla se usa para fundir el final del mundo con el cielo. Si cambias colores, revisa `scene.fog`.
 - El pase de tinta **se desvanece con la niebla** (`fogFar`). Un entorno con `fog` muy cercano puede perder contornos.
+
+### 6.6 Varios entornos en la misma escena
+
+Cada `env` se construye partiendo de la atmósfera base de `meta` (así no hereda el cielo del entorno anterior) y guarda su propio estado: **look, fondo, niebla y cúpula**. En cada frame el motor activa el entorno cuyo `pos` está más cerca del punto que mira la cámara.
+
+```json
+"ents": {
+  "oficina": { "kit": "env.void",  "bg": "#e9eef5", "floor": "#d7dfe9", "pos": [0, 0, 0] },
+  "campo":   { "kit": "env.field", "theme": "sunset", "pos": [500, 0, 0] },
+  "yo":      { "kit": "char.stick", "pos": [0, 0, 0] },
+  "viajero": { "kit": "char.stick", "pos": [500, 0, 0] }
+},
+"timeline": [
+  [0,   "cam.shot", { "size": "full", "on": "yo" }],
+  [3,   "cam.cut",  { "size": "full", "on": "viajero" }]
+]
+```
+
+- Separa las zonas **≥ 400–500 m** en `x` o `z` para que las geometrías y nieblas no se pisen.
+- Cada personaje/prop debe estar en las coordenadas de su zona; no hay jerarquía “prop dentro de env”.
+- `cam.cut` a una entidad de otra zona cambia el entorno solo; no hace falta nada más.
+- Para forzar el entorno: `[t, "cam.env", {"on": "campo"}]`; para devolver el control a la cámara: `[t, "cam.env", {"on": "auto"}]`.
+- El cambio de atmósfera es instantáneo (encaja con cortes duros). Si haces un `glide` entre zonas, el fondo cambiará a mitad del movimiento.
+- Los entornos inactivos siguen en la escena; a 400+ m quedan fuera del plano o totalmente en niebla. Para escenas con muchos entornos, reutiliza dos y cambia sus parámetros (`set` no aplica a `env`; usa `show/hide` o crea zonas separadas).
+
+**Ejemplo listo:** `examples/scene_envs.json` (oficina → campo → oficina). Test: `node tests/envs.mjs`.
 
 ---
 
@@ -629,7 +656,7 @@ Estilos: `karaoke` (palabra activa en color), `pop` (aparecen al hablar), `plain
 
 **IDs reservados:** `cam`, `fx`, `sfx`, `subs`, `meta`.
 
-**Reglas:** todo `hidden:true` necesita un `show`; un solo `env`; mucho mejor reutilizar entidades (`hide/show`, `set`) que crear decenas.
+**Reglas:** todo `hidden:true` necesita un `show`; puedes tener varios `env` en zonas separadas (se activa el más cercano a cámara o el fijado con `cam.env`); mucho mejor reutilizar entidades (`hide/show`, `set`) que crear decenas.
 
 ---
 
@@ -768,7 +795,8 @@ En el navegador:
 - [ ] ¿Probaste un plano `close` y un `wide` (resolución dinámica)?
 
 ### Antes de tocar fondos
-- [ ] ¿Hay un solo `env` en la escena?
+- [ ] Si hay varios `env`, ¿están separados ≥400 m y sus personajes/props en la misma zona?
+- [ ] ¿El `cam.cut` cae en la zona correcta (o hace falta `cam.env`)?
 - [ ] ¿`meta.bg` está anulando tu cielo sin querer?
 - [ ] ¿El `look` del `env` pisa el `meta.look`? (es intencional en `town`/`field`)
 - [ ] ¿La niebla y el `fogFar` de la tinta siguen casando?

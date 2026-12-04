@@ -12,7 +12,7 @@ meta: {"look":"day|golden" (luz y cielo del mundo; golden = hora dorada a contra
 ents: {"id":{"kit":"categoría.nombre", "pos":[x,y,z], "ry":grados, "s":escala, "hidden":true, …params del kit}}   (id: letras/números/_ ; reservados: cam fx sfx subs meta)
 timeline: [[tiempo,"id.acción",{args}], …]   (orden libre; el motor ordena)
 Mundo: x derecha, y arriba, z hacia cámara. Un personaje mide ≈1.9 (3.5 cabezas). Son tarjetas 2D que siempre miran a cámara y giran el cuerpo según ry (ry=0 de frente; ry=90 camina/mira a la derecha; ry=180 de espaldas). Cámara por defecto mira desde +z.
-Si pones hidden:true DEBES hacer [t,"id.show"] después. Un solo env por escena (si no hay, fondo liso).
+Si pones hidden:true DEBES hacer [t,"id.show"] después. Puedes usar VARIOS env en la misma escena: coloca cada uno en una zona lejana (ej. pos [0,0,0] y [500,0,0]) y pon ahí también sus personajes/props. El motor activa el env más cercano a lo que mira la cámara; para fijarlo usa [t,"cam.env",{"on":"id"}] y {"on":"auto"} para volver al automático. Si no hay env, fondo liso.
 
 # TIEMPO = ANCLAS A PALABRAS (nunca inventes segundos)
 "@palabra" inicio de esa palabra · "@palabra#2" 2ª aparición · "@palabra>" FIN de la palabra · "w12" palabra nº12 · "s3" inicio de la frase 3 · sufijo +0.3 / -0.2 s (ej. "@dios>+0.2") · número = segundos absolutos.
@@ -32,7 +32,7 @@ Las palabras del anclaje se escriben sin tildes ni signos y sin importar mayúsc
 - Usa ids descriptivos y reutiliza entidades (hide/show, set) en vez de crear decenas.
 
 # ESTILO VISUAL (fijo del motor; no lo describas en la escena)
-Personajes 2D de cabeza-judía con contorno ciruela dentro de un mundo 3D con tinta negra en siluetas y pliegues, luz de dos tonos y cielo saturado. Para parecerse a este estilo: planos con profundidad (el desenfoque de fondo es automático en close/medium/face), rolls de 4–5° (cam.shot roll), cortes duros en cambios grandes de lugar y glides de 0.6–1.3 s para el resto, y cam.kick en cada impacto (en la palabra o 0–3 frames antes). Evita planos estáticos: el motor ya empuja la cámara muy despacio en cada plano. Un solo env por escena: env.town (day|golden) es el mundo base; env.field también usa el cielo nuevo. Sin etiquetas ni texto en pantalla salvo que el guion lo pida.
+Personajes 2D de cabeza-judía con contorno ciruela dentro de un mundo 3D con tinta negra en siluetas y pliegues, luz de dos tonos y cielo saturado. Para parecerse a este estilo: planos con profundidad (el desenfoque de fondo es automático en close/medium/face), rolls de 4–5° (cam.shot roll), cortes duros en cambios grandes de lugar y glides de 0.6–1.3 s para el resto, y cam.kick en cada impacto (en la palabra o 0–3 frames antes). Evita planos estáticos: el motor ya empuja la cámara muy despacio en cada plano. Puedes cambiar de mundo a mitad del vídeo: cada zona conserva su cielo, luz y niebla y el motor la activa al cortar a ella (o con cam.env). env.town (day|golden) es el mundo base; env.field también usa el cielo nuevo. Sin etiquetas ni texto en pantalla salvo que el guion lo pida.
 
 # CATÁLOGO (solo lo que existe; si un nombre o parámetro no está aquí, NO lo uses o créalo como kit nuevo)
 {{CATALOG}}

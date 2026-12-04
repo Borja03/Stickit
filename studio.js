@@ -395,7 +395,7 @@ function buildKitPrompt({ kind, name, desc, notes, dest }) {
   L.push('2. Determinismo total: prohibido Math.random(), Date.now(), fetch, async/await, setTimeout e imports/exports. Para aleatoriedad usa H.rng(semilla) con semilla fija.');
   L.push('3. Construye todo dentro de build(). No crees escenas, cámaras ni renderers; el motor ya añade el grupo a la escena.');
   L.push('4. No cargues imágenes, fuentes ni texturas externas. Solo geometría y, si hace falta, canvas 2D con new H.T.CanvasTexture(cv).');
-  L.push('5. Un entorno por escena. El entorno define cielo/fondo, suelo y luz coherente; el prop debe apoyarse en y=0 y estar centrado en x/z.');
+  L.push('5. Puedes usar varios entornos en una misma escena: cada uno en una zona lejana (pos [0,0,0], [500,0,0]…) y el motor activa el más cercano a cámara; también existe cam.env {on:"id"|"auto"}. El prop debe apoyarse en y=0 y estar centrado en x/z.');
   L.push('6. Respeta meta.bg: si la escena define un fondo liso (meta.bg), no lo tapes con un cielo propio.');
   L.push('7. Nombres de parámetros en snake_case, con valores por defecto sensatos. Usa opts para enumerar valores válidos y doc.note para explicar cuándo usar el kit.');
   L.push('8. No dupliques kits existentes. Nombres ya usados en esta categoría: ' + existing + '.');

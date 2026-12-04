@@ -94,6 +94,7 @@ class Entity {
     }
     this.root = new T.Group();
     this.root.name = id;
+    if (this.def.cat === 'env' && eng.baseAtmo) eng.applyAtmo(eng.baseAtmo); // sin herencia entre entornos
     let built;
     try { built = this.def.build(eng.H, this.p, this); } catch (e) {
       eng.issue('error', `${id}: el kit ${decl.kit} falló al construirse: ${e.message}`);
@@ -111,6 +112,7 @@ class Entity {
     this.isHud = this.def.cat === 'hud';
     this.parentDefault = this.isHud ? eng.hudRoot : eng.world;
     this.parentDefault.add(this.root);
+    if (this.def.cat === 'env') eng.envs.push({ id, e: this, atmo: eng.snapAtmo() });
   }
 
   vals(t) { const v = {}; for (const k in this.ch) v[k] = this.ch[k].sample(t); return v; }
@@ -301,6 +303,7 @@ export class Engine {
     this.camCh = {}; for (const [k, v] of Object.entries(CAM0)) this.camCh[k] = new Chan(v);
     this.camLayers = []; this.subs = null; this.words = []; this.duration = 5; this.t = 0;
     this.bg = '#cfe8ff';
+    this.envs = []; this.envCues = []; this.activeEnvId = null; this.baseAtmo = null;
     this.setSize(this.W, this.Ht);
   }
 
@@ -309,6 +312,72 @@ export class Engine {
     applyLook(this, name);
     if (keepBg) { this.sky.visible = false; this.scene.background = new this.T.Color(this.bg = this.meta?.bg || this.bg); }
     return this.look;
+  }
+
+  /** Guarda la atmósfera global (look, fondo, niebla y cúpula) para restaurarla al cambiar de entorno. */
+  snapAtmo() {
+    const u = this.sky?.material?.uniforms, fog = this.scene.fog;
+    const rgb = (c) => (c ? [c.r, c.g, c.b] : null);
+    return {
+      look: this.look,
+      bg: this.scene.background,
+      sky: !!this.sky?.visible,
+      skyTop: rgb(u?.top?.value), skyHor: rgb(u?.hor?.value),
+      hasDisc: u?.hasDisc ? u.hasDisc.value : 0, disc: rgb(u?.disc?.value),
+      fog: fog ? { c: rgb(fog.color), near: fog.near, far: fog.far, density: fog.density } : null,
+    };
+  }
+
+  /** Restaura un estado de snapAtmo(). No recrea la escena: cambia luz, cielo, fondo y niebla. */
+  applyAtmo(s) {
+    if (!s) return;
+    const T = this.T, L = LOOKS[s.look] || LOOKS.day;
+    this.look = s.look; this.lookDef = L; this.cardTintRGB = L.card;
+    this.hemi.color?.set?.(L.hemi.sky); this.hemi.groundColor?.set?.(L.hemi.ground); this.hemi.intensity = L.hemi.int;
+    this.sun.color?.set?.(L.sun.color); this.sun.intensity = L.sun.int;
+    this.scene.background = s.bg;
+    if (!s.fog) this.scene.fog = null;
+    else {
+      let f = this.scene.fog;
+      if (!f || !f.color) { f = new T.Fog(0, s.fog.near, s.fog.far); this.scene.fog = f; }
+      if (f.color && s.fog.c) { f.color.r = s.fog.c[0]; f.color.g = s.fog.c[1]; f.color.b = s.fog.c[2]; }
+      if (s.fog.near !== undefined) f.near = s.fog.near;
+      if (s.fog.far !== undefined) f.far = s.fog.far;
+      if (s.fog.density !== undefined) f.density = s.fog.density;
+    }
+    if (this.sky) {
+      this.sky.visible = s.sky;
+      const u = this.sky.material?.uniforms;
+      if (u) {
+        const put = (k, v) => { if (u[k] && v) { u[k].value.r = v[0]; u[k].value.g = v[1]; u[k].value.b = v[2]; } };
+        put('top', s.skyTop); put('hor', s.skyHor); put('disc', s.disc);
+        if (u.hasDisc) u.hasDisc.value = s.hasDisc;
+      }
+    }
+  }
+
+  /** Entorno activo en t: el último cam.env ≤ t o, si no hay, el más cercano a lo que mira la cámara. */
+  pickEnv(t, look) {
+    if (!this.envs.length) return null;
+    let cue = null;
+    for (const c of this.envCues) { if (c.t <= t + 1e-6) cue = c; else break; }
+    if (cue && !cue.auto) return cue.id;
+    let best = null, bd = Infinity;
+    for (const s of this.envs) {
+      if ((s.e.ch.vis?.sample?.(t) ?? 1) <= 0.01) continue; // un env oculto no manda
+      const x = s.e.ch.x?.sample?.(t) ?? 0, z = s.e.ch.z?.sample?.(t) ?? 0;
+      const dx = look[0] - x, dz = look[2] - z, d = dx * dx + dz * dz;
+      if (d < bd) { bd = d; best = s.id; }
+    }
+    return best;
+  }
+
+  setActiveEnv(id) {
+    if (!id || id === this.activeEnvId) return;
+    const s = this.envs.find((x) => x.id === id);
+    if (!s) return;
+    this.applyAtmo(s.atmo);
+    this.activeEnvId = id;
   }
 
   disposeAll() {
@@ -334,6 +403,7 @@ export class Engine {
     this.creep = meta.creep ?? 0.04; // empuje lento de cámara en los planos (fracción de distancia por segundo; 0 = sin)
     this.setLook(meta.look || 'day', !!meta.bg);
     if (meta.fog) this.scene.fog = new T.Fog(this.bg, meta.fog[0] ?? 20, meta.fog[1] ?? 60);
+    this.baseAtmo = this.snapAtmo(); // cada env parte de aquí; así no hereda el cielo del env anterior
     this.subs = new Subs(T, this.overlay, this.words, meta.subs || {});
     this.overlay.remove(this.hudRoot); this.overlay.add(this.hudRoot); // HUD por debajo de subtítulos
 
@@ -522,7 +592,16 @@ export class Engine {
       case 'kick': this.camLayers.push({ n: 'kick', t0: t, t1: t + (d ?? 0.23), a: { amp: a.amp ?? 0.1, roll: a.roll ?? 2.5 } }); return t + (d ?? 0.23);
       case 'shake': this.camLayers.push({ n: 'shake', t0: t, t1: t + (d ?? 0.4), a: { amp: a.amp ?? 0.12, hz: a.hz ?? 28 } }); return t + (d ?? 0.4);
       case 'punch': this.camLayers.push({ n: 'punch', t0: t, t1: t + (d ?? 0.3), a: { amt: a.amt ?? 0.18 } }); return t + (d ?? 0.3);
-      default: c.err(`${ns}.${name} no existe.${suggest(name, ['shot', 'cut', 'pan', 'zoom', 'orbit', 'tilt', 'roll', 'fov', 'follow', 'unfollow', 'shake', 'punch', 'kick', 'dof'])} Acciones cam: shot cut pan zoom orbit tilt roll fov follow unfollow shake punch`); return t;
+      case 'env': {
+        // Cambia el entorno activo (fondo, niebla, cielo y luz). on:"id" lo fija; on:"auto" vuelve al más cercano a cámara.
+        const target = a.on ?? a.id;
+        if (target === 'auto' || target === null) { this.envCues.push({ t, auto: true }); return t; }
+        const en = this.ents[target];
+        if (!en) { c.err(`cam.env: la entidad "${target}" no existe.${suggest(target, this.envs.map((x) => x.id))}`); return t; }
+        if (en.def.cat !== 'env') { c.err(`cam.env: "${target}" es ${en.def.cat}, no un entorno`); return t; }
+        this.envCues.push({ t, id: target }); return t;
+      }
+      default: c.err(`${ns}.${name} no existe.${suggest(name, ['shot', 'cut', 'pan', 'zoom', 'orbit', 'tilt', 'roll', 'fov', 'follow', 'unfollow', 'shake', 'punch', 'kick', 'dof', 'env'])} Acciones cam: shot cut pan zoom orbit tilt roll fov follow unfollow shake punch kick dof env`); return t;
     }
   }
 
@@ -585,6 +664,11 @@ export class Engine {
     this.camera.lookAt(look[0], look[1], look[2]);
     if (Math.abs(this.camera.fov - v.fov * fovMul) > 1e-6) { this.camera.fov = v.fov * fovMul; this.camera.updateProjectionMatrix(); }
     this.camera.updateMatrixWorld?.(true);
+    // entorno activo: el más cercano a lo que mira la cámara (o el fijado con cam.env)
+    if (this.envs.length) {
+      const envId = this.pickEnv(t, look);
+      if (envId) this.setActiveEnv(envId);
+    }
     // luz / cielo (sol relativo a la cámara, sigue al plano)
     updateSun(this, v.az, look);
     this.sky.position.set(this.camera.position.x, this.camera.position.y, this.camera.position.z);

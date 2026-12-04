@@ -1,0 +1,14 @@
+{
+  "meta": { "look": "day", "duration": 6 },
+  "ents": {
+    "oficina": { "kit": "env.void", "bg": "#e9eef5", "floor": "#d7dfe9", "pos": [0, 0, 0] },
+    "campo": { "kit": "env.field", "theme": "sunset", "trees": 4, "clouds": 2, "pos": [500, 0, 0] },
+    "yo": { "kit": "char.stick", "pos": [0, 0, 0], "ry": 0 },
+    "viajero": { "kit": "char.stick", "pos": [500, 0, 0], "ry": 0, "shirt": "#e63946" }
+  },
+  "timeline": [
+    [0, "cam.shot", { "size": "full", "on": "yo" }],
+    [3, "cam.cut", { "size": "full", "on": "viajero" }],
+    [4.5, "cam.cut", { "size": "full", "on": "yo" }]
+  ]
+}
